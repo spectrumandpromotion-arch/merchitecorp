@@ -1635,6 +1635,18 @@ main.addEventListener('click',function(e){
 });
 $('#tabs').addEventListener('click',function(e){
   var b=e.target.closest('[data-tab]');if(!b)return;
+  /* Daily tab shares localStorage but holds its own in-memory copy:
+     flush any pending Daily edit, then re-read device data (skipping
+     days with unsaved live edits) so Daily entries show on Shift tabs
+     and an Upload to Sheets includes them. */
+  if(window.__dailyFlush)window.__dailyFlush();
+  if(Number(b.dataset.tab)===N_SHIFTS+6&&mode!=='db')writeLocal();
+  if(Number(b.dataset.tab)!==N_SHIFTS+6){
+    var locSync=readLocal();
+    Object.keys(locSync).forEach(function(k){if(validDate(k)&&!dirty[k])state.days[k]=normDay(locSync[k]);});
+    try{mergeSettings(JSON.parse(localStorage.getItem(LS_SET)||'null'));}catch(err){}
+    stlLoad();ensureDay(state.date);
+  }
   state.tab=Number(b.dataset.tab);renderTabs();
   if(state.tab<N_SHIFTS)renderShift();else if(state.tab===N_SHIFTS)renderDay();else if(state.tab===N_SHIFTS+1)renderReports();else if(state.tab===N_SHIFTS+2)renderDailyReports();else if(state.tab===N_SHIFTS+3)renderVendors();else if(state.tab===N_SHIFTS+4)renderSettlement();else if(state.tab===N_SHIFTS+5)renderCashOut();else if(window.__dailyRender)window.__dailyRender();
   if(state.tab===N_SHIFTS+2)drepLoad(false);
@@ -3617,6 +3629,9 @@ function renderDaily(){
   renderView();updateLive();feedLoad(false);
 }
 window.__dailyRender=renderDaily;
+/* Let the live tab handler flush a pending Daily edit (700ms debounce)
+   before switching away, so it is in localStorage when Shift tabs read it. */
+window.__dailyFlush=function(){clearTimeout(saveTimer);if(Object.keys(dirty).length)writeLocal();flush();};
 /* Passive date listeners — the live handlers run first (registered
    first); these only re-sync the Daily tab's date afterwards. */
 (function(){
