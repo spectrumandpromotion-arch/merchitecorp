@@ -1145,13 +1145,20 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .gc-ebt h4{margin:0 0 2px;font-size:17px}
 .gc-ebt-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 .gc-ebt-row label{font-weight:800;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
-.gc-ebt-row input{font:inherit;font-size:17px;padding:11px 13px;border:1.5px solid #c3cfda;border-radius:12px;background:#fbfcfd;color:var(--text)}
+.gc-ebt-row input,.gc-ebt-row select{font:inherit;font-size:17px;padding:11px 13px;border:1.5px solid #c3cfda;border-radius:12px;background:#fbfcfd;color:var(--text)}
 .gc-ebt-row .gc-seeall{margin-top:0}
 .gc-ebt-clear{border-color:#d64541;background:#fbe5e3;color:#8c1d18}
 .gc-ebt-days{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .gc-ebt-day{font:inherit;font-weight:800;font-size:14.5px;padding:9px 14px;border-radius:12px;cursor:pointer;border:1.5px solid var(--line);background:#f7f9fb;color:var(--text);display:flex;flex-direction:column;align-items:flex-start;gap:1px}
 .gc-ebt-day span{font-size:12.5px;color:var(--muted);font-weight:700}
 .gc-ebt-day.sel{border-color:#0e8570;background:#e6f4f0}
+.gc-ebt-shiftrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.gc-ebt-shiftname{font-weight:800;font-size:16px;min-width:170px;padding-bottom:12px}
+.gc-ebt-shiftrow label{font-weight:800;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.gc-ebt-shiftrow input{font:inherit;font-size:17px;padding:11px 13px;border:1.5px solid #c3cfda;border-radius:12px;background:#fbfcfd;color:var(--text);width:140px}
+.gc-ebt-shiftrow .gc-seeall{margin-top:0}
+.gc-ebt-note{padding-bottom:12px}
+
 </style>
 <script>
 /* GENIE charts Dec 17, 2026 — front-screen store dashboard (period views + pay-outs drill-down).
@@ -1706,7 +1713,8 @@ function payeeRows(groups){
   });
   return h;
 }
-var EBT_LS='merchitecorp-ebt-by-day-v1';
+var EBT_LS='merchitecorp-ebt-by-shift-v1';
+var EBT_LS_OLD='merchitecorp-ebt-by-day-v1';
 function ebtEntries(){
   try{ var v=JSON.parse(localStorage.getItem(EBT_LS)||'{}');
     return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; }
@@ -1714,64 +1722,84 @@ function ebtEntries(){
 function ebtSave(map){
   try{ localStorage.setItem(EBT_LS,JSON.stringify(map)); return true; }catch(e){ return false; }
 }
-/* Running safe window starts Dec 7, 2026 (baseline through SAFE_THROUGH).
-   Entered EBT is subtracted so those days become exact cash. */
+function ebtLegacyTotal(){
+  try{ var v=JSON.parse(localStorage.getItem(EBT_LS_OLD)||'{}'), t=0;
+    if(v&&typeof v==='object') Object.keys(v).forEach(function(k){ if(isFinite(v[k])) t=r2(t+num(v[k])); });
+    return t; }catch(e){ return 0; }
+}
+/* EBT comes by shift (user Dec 17, 2026): one entry per date+shift,
+   subtracted from the running safe total. Window starts Dec 7, 2026. */
 function safeMath(){
   var added=0,addedDays=0;
   DATA.order.forEach(function(ds){
     if(ds>SAFE_THROUGH){added=r2(added+DATA.days[ds].expDep);addedDays++;}
   });
-  var entries=ebtEntries(), ebtTotal=0, enteredDays=0, exactCash=0;
-  var windowDays=DATA.order.filter(function(ds){return ds>='2026-12-07';});
-  windowDays.forEach(function(ds){
-    if(entries[ds]!=null&&isFinite(entries[ds])){
-      ebtTotal=r2(ebtTotal+num(entries[ds])); enteredDays++;
-      exactCash=r2(exactCash+DATA.days[ds].expDep-num(entries[ds]));
-    }
+  var entries=ebtEntries(), ebtTotal=0, enteredShifts=0, exactCash=0, windowShifts=[];
+  DATA.order.forEach(function(ds){
+    if(ds<'2026-12-07') return;
+    [1,2,3].forEach(function(sh){
+      var rec=DATA.days[ds].shiftRecs[sh];
+      if(!rec||!rec.hasSales) return;
+      windowShifts.push({date:ds,shift:sh,rec:rec});
+      var e=entries[ds+':'+sh];
+      if(e!=null&&isFinite(e)){
+        ebtTotal=r2(ebtTotal+num(e)); enteredShifts++;
+        exactCash=r2(exactCash+rec.cashEBT-num(e)-rec.payouts);
+      }
+    });
   });
+  var legacy=ebtLegacyTotal();
+  ebtTotal=r2(ebtTotal+legacy);
   var gross=r2(SAFE_BASELINE+added);
-  return {added:added,addedDays:addedDays,gross:gross,entries:entries,
-    ebtTotal:ebtTotal,enteredDays:enteredDays,exactCash:exactCash,
-    total:r2(gross-ebtTotal),windowDays:windowDays,
-    missing:windowDays.length-enteredDays};
+  return {added:added,addedDays:addedDays,gross:gross,entries:entries,legacy:legacy,
+    ebtTotal:ebtTotal,enteredShifts:enteredShifts,exactCash:exactCash,
+    total:r2(gross-ebtTotal),windowShifts:windowShifts,
+    missing:windowShifts.length-enteredShifts};
 }
 function renderSafeAndPayouts(){
   var el=document.getElementById('gcSafePay'); if(!el) return;
   var sm=safeMath();
-  var latest=DATA.order[DATA.order.length-1];
-  var selDate=(window.__gcEbtDate&&DATA.days[window.__gcEbtDate])?window.__gcEbtDate:latest;
-  var selEbt=sm.entries[selDate];
+  var lastWs=sm.windowShifts[sm.windowShifts.length-1];
+  var selDate=(window.__gcEbtDate&&DATA.days[window.__gcEbtDate])?window.__gcEbtDate:(lastWs?lastWs.date:DATA.order[DATA.order.length-1]);
+  var selShift=(window.__gcEbtShift>=1&&window.__gcEbtShift<=3)?window.__gcEbtShift:(lastWs&&selDate===lastWs.date?lastWs.shift:1);
+  var selRec=DATA.days[selDate]?DATA.days[selDate].shiftRecs[selShift]:null;
+  var selEbt=sm.entries[selDate+':'+selShift];
   var safeHtml='<div class="gc-card"><h3>Running expected deposit to safe</h3>'+
     '<p class="gc-cap">Since Dec 7, 2026 · '+usd2(SAFE_BASELINE)+' through '+fmtDay(SAFE_THROUGH)+
     (sm.addedDays?' + '+usd2(sm.added)+' since ('+sm.addedDays+' day'+(sm.addedDays>1?'s':'')+' in the reports)':'')+'</p>'+
     '<div class="gc-big" style="font-size:38px;font-weight:800;font-variant-numeric:tabular-nums">'+usd2(sm.total)+'</div>';
-  if(sm.enteredDays){
-    safeHtml+='<p class="gc-cap" style="margin:2px 0 0">EBT entered for '+sm.enteredDays+' day'+(sm.enteredDays>1?'s':'')+
-      ' ('+usd2(sm.ebtTotal)+' taken out) — those days are exact cash ('+usd2(sm.exactCash)+'). '+
-      (sm.missing?sm.missing+' day'+(sm.missing>1?'s':'')+' still include EBT.':'Every day in the window now has EBT entered.')+'</p>';
+  if(sm.enteredShifts||sm.legacy){
+    safeHtml+='<p class="gc-cap" style="margin:2px 0 0">EBT entered for '+sm.enteredShifts+' shift'+(sm.enteredShifts===1?'':'s')+
+      ' ('+usd2(sm.ebtTotal)+' taken out'+(sm.legacy?', including '+usd2(sm.legacy)+' entered earlier by day':'')+') — those shifts are exact cash ('+usd2(sm.exactCash)+'). '+
+      (sm.missing?sm.missing+' shift'+(sm.missing===1?'':'s')+' still include EBT.':'Every shift in the window now has EBT entered.')+'</p>';
   }
   if(sm.missing){
     safeHtml+='<div class="gc-warn"><span class="gc-warn-ic" aria-hidden="true">⚠️</span><span>Warning: '+
-      (sm.enteredDays?'part of this still includes EBT':'includes EBT')+
-      ' — expected only, not the exact cash in the safe. Enter each day\'s EBT below to make it exact.</span></div>';
+      ((sm.enteredShifts||sm.legacy)?'part of this still includes EBT':'includes EBT')+
+      ' — expected only, not the exact cash in the safe. Enter each shift\'s EBT below to make it exact.</span></div>';
   }else{
-    safeHtml+='<p class="gc-ok">EBT entered for every day — this is the exact expected cash.</p>';
+    safeHtml+='<p class="gc-ok">EBT entered for every shift — this is the exact expected cash.</p>';
   }
   if(CUR.key!=='lastmonth'){
-    safeHtml+='<div class="gc-ebt"><h4>EBT for a day</h4>'+
-      '<p class="gc-cap">Enter the day\'s EBT total and that day becomes exact cash: Cash+EBT − EBT − Pay Outs. Saved on this device; edit any day and submit again.</p>'+
-      '<div class="gc-ebt-row"><label>Day <input type="date" id="gcEbtDate" value="'+selDate+'"></label>'+
-      '<label>EBT $ <input type="number" id="gcEbtAmt" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+(selEbt!=null?selEbt:'')+'"></label>'+
-      '<button type="button" class="gc-seeall" id="gcEbtSubmit">Submit</button>'+
-      (selEbt!=null?'<button type="button" class="gc-seeall gc-ebt-clear" id="gcEbtClear">Clear</button>':'')+
-      '</div><p class="gc-cap" id="gcEbtMsg" style="margin:8px 0 0">'+
-      (selEbt!=null?esc(fmtDayLong(selDate))+': EBT '+usd2(selEbt)+' entered — exact expected cash for the day <b>'+usd2(DATA.days[selDate].expDep-num(selEbt))+'</b>.'
-        :esc(fmtDayLong(selDate))+': no EBT entered yet — still expected, including EBT.')+'</p>';
-    var recent=sm.windowDays.slice(-7).reverse();
-    safeHtml+='<div class="gc-ebt-days">'+recent.map(function(ds){
-      var e=sm.entries[ds];
-      return '<button type="button" class="gc-ebt-day'+(ds===selDate?' sel':'')+'" data-ebt-day="'+ds+'">'+
-        esc(fmtDay(ds))+'<span>'+(e!=null?'EBT '+usd(e):'EBT missing')+'</span></button>';
+    safeHtml+='<div class="gc-ebt"><h4>EBT by shift</h4>'+
+      '<p class="gc-cap">EBT comes by shift: pick the day, enter each shift\'s EBT and submit — it comes off the safe total and that shift becomes exact cash. Saved on this device; edit any shift and submit again.</p>'+
+      '<div class="gc-ebt-row"><label>Day <input type="date" id="gcEbtDate" value="'+selDate+'"></label></div>'+
+      [1,2,3].map(function(sh){
+        var e=sm.entries[selDate+':'+sh], rec=DATA.days[selDate]?DATA.days[selDate].shiftRecs[sh]:null;
+        return '<div class="gc-ebt-shiftrow"><span class="gc-ebt-shiftname">'+SHIFT_NAMES[sh]+'</span>'+
+          '<label>EBT $ <input type="number" id="gcEbtAmt'+sh+'" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+(e!=null?e:'')+'"></label>'+
+          '<button type="button" class="gc-seeall" data-ebt-submit="'+sh+'">Submit</button>'+
+          (e!=null?'<button type="button" class="gc-seeall gc-ebt-clear" data-ebt-clear="'+sh+'">Clear</button>':'')+
+          '<span class="gc-cap gc-ebt-note">'+(e!=null
+            ?'EBT '+usd2(e)+' entered'+(rec&&rec.splitShifts?' — exact expected cash <b>'+usd2(rec.cashEBT-num(e)-rec.payouts)+'</b>':'')
+            :(rec&&rec.hasSales?'no EBT yet — still including EBT':'shift not in the reports yet'))+'</span></div>';
+      }).join('')+
+      '<p class="gc-cap" id="gcEbtMsg" style="margin:8px 0 0">'+esc(fmtDayLong(selDate))+'</p>';
+    var recent=sm.windowShifts.slice(-9).reverse();
+    safeHtml+='<div class="gc-ebt-days">'+recent.map(function(w){
+      var e=sm.entries[w.date+':'+w.shift];
+      return '<button type="button" class="gc-ebt-day'+(w.date===selDate&&w.shift===selShift?' sel':'')+'" data-ebt-shift="'+w.date+':'+w.shift+'">'+
+        esc(fmtDay(w.date))+' · '+SHIFT_SHORT[w.shift]+'<span>'+(e!=null?'EBT '+usd(e):'EBT missing')+'</span></button>';
     }).join('')+'</div></div>';
   }
   safeHtml+='<p class="gc-cap" style="margin:12px 0 0">Resets when you tell GENIE an amount was collected or deposited.</p></div>';
@@ -1788,27 +1816,31 @@ function renderSafeAndPayouts(){
     '<button type="button" class="gc-seeall gc-hit" data-drill="payouts:15" style="margin-top:6px">See the 15-day payments</button></p>';
   payHtml+='</div>';
   el.innerHTML=safeHtml+payHtml;
-  var dateIn=document.getElementById('gcEbtDate'), amtIn=document.getElementById('gcEbtAmt');
+  var dateIn=document.getElementById('gcEbtDate');
   if(dateIn) dateIn.addEventListener('change',function(){
     window.__gcEbtDate=dateIn.value; renderSafeAndPayouts();
   });
-  var submit=document.getElementById('gcEbtSubmit');
-  if(submit) submit.addEventListener('click',function(){
-    var ds=dateIn?dateIn.value:'', amt=amtIn?parseFloat(amtIn.value):NaN;
+  var submitBtns=el.querySelectorAll('[data-ebt-submit]');
+  for(var s=0;s<submitBtns.length;s++) submitBtns[s].addEventListener('click',function(){
+    var sh=parseInt(this.getAttribute('data-ebt-submit'),10);
+    var amtIn=document.getElementById('gcEbtAmt'+sh), amt=amtIn?parseFloat(amtIn.value):NaN;
     var msg=document.getElementById('gcEbtMsg');
-    if(!ds||!DATA.days[ds]){ if(msg)msg.textContent='Pick a day that is in the reports first.'; return; }
-    if(!isFinite(amt)||amt<0){ if(msg)msg.textContent='Enter the EBT amount for '+fmtDayLong(ds)+' first.'; return; }
-    var map=ebtEntries(); map[ds]=r2(amt);
+    if(!DATA.days[selDate]){ if(msg)msg.textContent='Pick a day that is in the reports first.'; return; }
+    if(!isFinite(amt)||amt<0){ if(msg)msg.textContent='Enter the EBT amount for '+fmtDayLong(selDate)+' '+SHIFT_NAMES[sh]+' first.'; return; }
+    var map=ebtEntries(); map[selDate+':'+sh]=r2(amt);
     if(!ebtSave(map)){ if(msg)msg.textContent='Could not save on this device (storage blocked).'; return; }
-    window.__gcEbtDate=ds; renderSafeAndPayouts();
+    window.__gcEbtDate=selDate; window.__gcEbtShift=sh; renderSafeAndPayouts();
   });
-  var clear=document.getElementById('gcEbtClear');
-  if(clear) clear.addEventListener('click',function(){
-    var map=ebtEntries(); delete map[selDate]; ebtSave(map); renderSafeAndPayouts();
+  var clearBtns=el.querySelectorAll('[data-ebt-clear]');
+  for(var c=0;c<clearBtns.length;c++) clearBtns[c].addEventListener('click',function(){
+    var sh=parseInt(this.getAttribute('data-ebt-clear'),10);
+    var map=ebtEntries(); delete map[selDate+':'+sh]; ebtSave(map);
+    window.__gcEbtDate=selDate; window.__gcEbtShift=sh; renderSafeAndPayouts();
   });
-  var dayBtns=el.querySelectorAll('[data-ebt-day]');
-  for(var i=0;i<dayBtns.length;i++) dayBtns[i].addEventListener('click',function(){
-    window.__gcEbtDate=this.getAttribute('data-ebt-day'); renderSafeAndPayouts();
+  var shiftBtns=el.querySelectorAll('[data-ebt-shift]');
+  for(var i=0;i<shiftBtns.length;i++) shiftBtns[i].addEventListener('click',function(){
+    var p=this.getAttribute('data-ebt-shift').split(':');
+    window.__gcEbtDate=p[0]; window.__gcEbtShift=parseInt(p[1],10); renderSafeAndPayouts();
   });
 }
 
