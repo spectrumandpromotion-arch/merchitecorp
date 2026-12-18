@@ -4028,4 +4028,89 @@ window.addEventListener('pagehide',function(){clearTimeout(saveTimer);flush();})
 })();
 </script>
 
+<style id="genie-redesign-2026-12-17">
+/* GENIE redesign Dec 17, 2026 — presentation only, appended last so it wins.
+   Same tabs, IDs, fields and behaviour; new colours, bigger type, softer cards. */
+:root{
+  --bg:#f3f0e9; --surface:#ffffff; --surface-2:#f6f8fa; --ink:#16232f; --muted:#4d5f70; --line:#dde4ea;
+  --accent:#0b7a68; --accent-ink:#ffffff; --accent-soft:#dff2ec;
+  --amber:#f5a623;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a1622; --surface:#13222f; --surface-2:#1a2c3c; --ink:#eaf2f8; --muted:#a7bccb; --line:#2a3f52;
+    --accent:#2dd4bf; --accent-ink:#04211b; --accent-soft:#123a33;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a1622; --surface:#13222f; --surface-2:#1a2c3c; --ink:#eaf2f8; --muted:#a7bccb; --line:#2a3f52;
+  --accent:#2dd4bf; --accent-ink:#04211b; --accent-soft:#123a33;
+}
+body{
+  font-size:16.5px;line-height:1.55;
+  background:
+    radial-gradient(900px 420px at 88% -120px,rgba(11,122,104,.15),transparent 60%),
+    radial-gradient(760px 380px at -120px 0,rgba(245,166,35,.13),transparent 55%),
+    var(--bg);
+  background-attachment:fixed;
+}
+h1{font-size:27px;font-weight:800;letter-spacing:-.01em}
+.status{font-size:13.5px;padding:5px 13px;font-weight:600}
+.datepick{font-size:13.5px}
+.datepick input{font-size:16.5px;padding:11px 13px;border-radius:12px;border:1.5px solid var(--line)}
+.btn{padding:11px 18px;border-radius:12px;font-size:15.5px;font-weight:700;border:1.5px solid var(--line);background:var(--surface);transition:transform .12s ease,filter .12s ease,border-color .12s ease}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(180deg,#ffb63d,#f59e0b);color:#231600;border-color:#e8930c;box-shadow:0 8px 18px -8px rgba(245,158,11,.8)}
+.seg .btn[aria-pressed="true"]{background:linear-gradient(135deg,#0e8570,#0b6b5d);color:#fff;border-color:#0b6b5d}
+.chip{border-radius:14px;padding:10px 13px;border:1.5px solid var(--line)}
+.chip[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.tabs{
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);
+  border-bottom:0;gap:6px;padding:10px 2px;overflow-x:auto;
+}
+.tab{
+  flex:1 0 auto;min-width:82px;padding:11px 10px 9px;border:1.5px solid var(--line);border-radius:14px;
+  background:var(--surface);font-size:15.5px;font-weight:700;color:var(--muted);
+  transition:transform .12s ease,background .12s ease,color .12s ease;
+}
+.tab:hover{transform:translateY(-1px);color:var(--ink)}
+.tab[aria-selected="true"]{
+  background:linear-gradient(135deg,#0e8570,#0b6b5d);color:#fff;border-color:#0b6b5d;
+  box-shadow:0 10px 22px -10px rgba(11,107,93,.75);
+}
+.tab[aria-selected="true"] .tm{color:#c9efe4}
+.tm{font-size:12px}
+.card{
+  border-radius:18px;padding:20px;border:1px solid var(--line);
+  box-shadow:0 2px 6px rgba(12,27,46,.05),0 16px 36px -20px rgba(12,27,46,.30);
+}
+.card h2{font-size:13.5px;letter-spacing:.09em;color:var(--accent);font-weight:800}
+.card h3{font-size:16.5px}
+.f>label,.lbl{font-size:14.5px;font-weight:600}
+.in{border-radius:12px;border:1.5px solid var(--line)}
+.in input,.in select{padding:12px 12px;font-size:16.5px}
+.sub{font-size:13px}
+.x{width:36px;height:36px;border-radius:10px}
+.negt{width:34px;height:34px;border-radius:9px}
+.add{padding:9px 14px;border-radius:10px;font-size:14.5px}
+.tot{font-size:16.5px;padding-top:13px}
+.ln{padding:7px 0}
+.result{border-radius:16px;padding:18px 20px;background:linear-gradient(130deg,var(--surface-2),var(--accent-soft));border:1.5px solid var(--line)}
+.rl{font-size:13px}
+.big{font-size:40px;font-weight:700}
+.pill{font-size:14.5px;padding:6px 15px}
+.note{font-size:14px;line-height:1.55}
+th,td{padding:10px 11px}
+th{font-size:13px}
+td{font-size:15.5px}
+tr.dayc td,td.dayc{background:#fdf3dd}
+.bar{background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 -12px 30px -18px rgba(12,27,46,.45)}
+.bt{font-size:16.5px}
+.bs{font-size:13px}
+.bn{font-size:23px;font-weight:700}
+.link{font-size:14.5px}
+.ask-genie-fab{background:linear-gradient(135deg,#ffb63d,#f59e0b 55%,#0b7a68 135%);color:#231600;box-shadow:0 12px 28px -8px rgba(245,158,11,.8),0 4px 10px rgba(12,27,46,.3)}
+.ask-ai-panel{border-radius:20px}
+@media(max-width:640px){h1{font-size:23px}.big{font-size:34px}.card{padding:17px}.tab{min-width:76px;font-size:14.5px}}
+</style>
 </body></html>

@@ -1,29 +1,90 @@
-/* Merchitecorp / Spectrum and Promotion - shared styles. Mobile-first, no framework. */
-:root { --bg:#0f172a; --accent:#f59e0b; --accent2:#0ea5e9; --text:#1f2937; --muted:#6b7280; --card:#ffffff; --line:#e5e7eb; }
-* { box-sizing:border-box; }
-body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--text); background:#f8fafc; line-height:1.6; }
-a { color:var(--accent2); }
-header { background:var(--bg); color:#fff; padding:14px 20px; position:sticky; top:0; }
-.nav { max-width:none; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-.brand { font-weight:800; font-size:20px; color:#fff; text-decoration:none; letter-spacing:.3px; }
-.brand span { color:var(--accent); }
-.nav a.link { color:#e2e8f0; text-decoration:none; margin-left:16px; }
-.nav a.link:hover { color:#fff; text-decoration:underline; }
-.btn { display:inline-block; background:var(--accent); color:#111827; font-weight:700; padding:10px 18px; border-radius:8px; text-decoration:none; border:0; cursor:pointer; font-size:16px; }
-.btn:hover { filter:brightness(1.05); }
-.btn-secondary { background:#fff; color:var(--bg); border:1px solid var(--line); }
-main { max-width:none; width:100%; margin:0 auto; padding:24px 20px 48px; }
-.hero { background:linear-gradient(135deg,#0f172a,#155e75); color:#fff; border-radius:16px; padding:36px 28px; margin:12px 0 24px; }
-.hero h1 { margin:0 0 10px; font-size:32px; line-height:1.2; }
-.hero p { margin:0 0 18px; color:#e2e8f0; max-width:640px; }
-.grid { display:grid; grid-template-columns:1fr; gap:16px; }
-@media (min-width:640px) { .grid { grid-template-columns:1fr 1fr 1fr; } .hero h1 { font-size:40px; } }
-.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
-.card h2, .card h3 { margin-top:0; }
-.muted { color:var(--muted); }
-section { margin:28px 0; }
-footer { border-top:1px solid var(--line); padding:20px; text-align:center; color:var(--muted); font-size:14px; }
-form.auth { max-width:420px; margin:24px auto; background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; }
-label { display:block; font-weight:600; margin:14px 0 6px; }
-input { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:16px; }
-.note { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px 14px; font-size:14px; }
+/* Merchitecorp / Spectrum and Promotion — shared design system.
+   Redesign Dec 17, 2026: attractive + useful, eyesight-friendly.
+   Deep navy + teal + warm amber on a soft warm background, big readable
+   type, soft-shadow cards. Class names unchanged from the previous sheet. */
+:root{
+  --bg:#0c1b2e;
+  --bg2:#0b6b5d;
+  --accent:#f5a623;
+  --accent2:#0b7a68;
+  --text:#16232f;
+  --muted:#4d5f70;
+  --card:#ffffff;
+  --line:#dde4ea;
+  --paper:#f3f0e9;
+  --shadow:0 2px 6px rgba(12,27,46,.06),0 14px 34px -18px rgba(12,27,46,.28);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:'Archivo',system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:17px;
+  color:var(--text);
+  line-height:1.6;
+  background:
+    radial-gradient(900px 420px at 88% -120px,rgba(11,122,104,.16),transparent 60%),
+    radial-gradient(760px 380px at -120px 0,rgba(245,166,35,.14),transparent 55%),
+    var(--paper);
+  background-attachment:fixed;
+}
+a{color:var(--accent2);font-weight:600}
+header{
+  background:linear-gradient(120deg,#0c1b2e 0%,#0e2a3f 55%,#0b4a3f 130%);
+  color:#fff;padding:16px 20px;position:sticky;top:0;z-index:50;
+  box-shadow:0 10px 28px -14px rgba(12,27,46,.55);
+}
+.nav{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:22px;color:#fff;text-decoration:none;letter-spacing:.2px}
+.brand span{color:var(--accent);font-weight:700}
+.nav a.link{color:#dbe7f0;text-decoration:none;margin-left:18px;font-size:16.5px;font-weight:600;padding:6px 2px;border-bottom:3px solid transparent}
+.nav a.link:hover{color:#fff;border-bottom-color:var(--accent)}
+.btn{
+  display:inline-block;background:linear-gradient(180deg,#ffb63d,#f59e0b);color:#231600;
+  font-weight:800;padding:12px 22px;border-radius:12px;text-decoration:none;border:0;cursor:pointer;
+  font-size:16.5px;font-family:inherit;box-shadow:0 8px 18px -8px rgba(245,158,11,.75);
+  transition:transform .12s ease,filter .12s ease;
+}
+.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn-secondary{background:#fff;color:var(--bg);border:1.5px solid var(--line);box-shadow:none}
+main{max-width:1240px;width:100%;margin:0 auto;padding:28px 20px 56px}
+.hero{
+  background:
+    radial-gradient(620px 300px at 92% -60px,rgba(245,166,35,.35),transparent 60%),
+    radial-gradient(700px 340px at -80px 120%,rgba(20,184,166,.35),transparent 60%),
+    linear-gradient(130deg,#0c1b2e,#0e2f42 58%,#0b4a3f);
+  color:#fff;border-radius:24px;padding:42px 34px;margin:10px 0 28px;
+  box-shadow:0 24px 48px -22px rgba(12,27,46,.55);
+}
+.hero h1{margin:0 0 12px;font-size:36px;line-height:1.15;letter-spacing:-.01em}
+.hero p{margin:0 0 20px;color:#d7e5ee;max-width:680px;font-size:17.5px}
+.grid{display:grid;grid-template-columns:1fr;gap:18px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr 1fr}.hero h1{font-size:44px}}
+@media(max-width:640px){.hero{padding:30px 22px}.hero h1{font-size:30px}main{padding:20px 14px 48px}}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;box-shadow:var(--shadow);
+}
+.card h2,.card h3{margin-top:0;line-height:1.3}
+.card h3{font-size:20px}
+.muted{color:var(--muted)}
+section{margin:32px 0}
+section>h2{font-size:26px;margin:0 0 16px;letter-spacing:-.01em}
+footer{border-top:1px solid var(--line);padding:22px;text-align:center;color:var(--muted);font-size:15px}
+/* Login card: centred, ~420px (deliberate, kept) */
+form.auth{
+  max-width:420px;margin:36px auto;background:#fff;border:1px solid var(--line);
+  border-radius:22px;padding:30px 28px;box-shadow:var(--shadow);
+}
+form.auth h1{font-size:30px}
+label{display:block;font-weight:700;margin:16px 0 7px}
+input{
+  width:100%;padding:13px 14px;border:1.5px solid #c3cfda;border-radius:12px;
+  font-size:17px;font-family:inherit;background:#fbfcfd;color:var(--text);
+}
+input:focus{outline:3px solid rgba(11,122,104,.35);border-color:var(--accent2)}
+.note{background:#fff7e0;border:1.5px solid #f3d27a;border-radius:12px;padding:13px 16px;font-size:15.5px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(245,166,35,.65);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
