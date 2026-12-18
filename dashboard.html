@@ -111,6 +111,7 @@
 <p class="gc-sub" id="gcStatus">Loading your closing reports…</p>
 <div id="gcToday"></div>
 <div class="gc-grid" id="gcWeekMonth"></div>
+<div class="gc-grid" id="gcBestWorst"></div>
 <div class="gc-grid" id="gcSafePay"></div>
 <div class="gc-range" role="group" aria-label="Chart period">
 <button type="button" data-range="7" aria-pressed="false">7 days</button>
@@ -125,10 +126,16 @@
 <div class="gc-card"><h3>Department sales</h3><p class="gc-cap">Top departments by dollars in the period.</p><div id="gcDept"></div></div>
 <div class="gc-card"><h3>Void / no-sale watch</h3><p class="gc-cap">Voids per day. A spike is flagged in plain words.</p><div id="gcVoid"></div></div>
 <div class="gc-card"><h3>Goods profit by day</h3><p class="gc-cap">From the margins you gave. Unpriced categories never count.</p><div id="gcProfitDay"></div></div>
+<div class="gc-card"><h3>Cigarettes tracker</h3><p class="gc-cap">Your biggest department, day by day.</p><div id="gcCig"></div></div>
+<div class="gc-card"><h3>Gas vs inside sales</h3><p class="gc-cap">How each day splits between the pumps and the store.</p><div id="gcGasMix"></div></div>
 <div class="gc-card"><h3>Goods profit by category</h3><p class="gc-cap">Which margin categories earn the profit.</p><div id="gcProfitCat"></div></div>
 </div>
 </section>
 <div id="gcTip" role="tooltip"></div>
+<div id="gcDrawer" hidden role="dialog" aria-label="Detail">
+<button type="button" id="gcDrawerClose" aria-label="Close detail">&#10005;</button>
+<div id="gcDrawerBody"></div>
+</div>
 <div class="accord" id="dashAccordion">
 <section id="profitSection" class="acc-panel open" data-acc-panel="profit">
 <button class="acc-head" type="button" data-acc="profit" aria-expanded="true" aria-controls="profitBody"><span class="acc-title">Profit — Buy &amp; Sell</span><span class="acc-sub">Prices, quantities and profit per shift</span><span class="acc-chev" aria-hidden="true">&#9662;</span></button>
@@ -1047,6 +1054,27 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .gc-empty{color:var(--muted);font-size:15.5px;padding:18px 4px}
 @media(max-width:640px){.gc-kpi .gc-big{font-size:29px}.gc-cell{min-height:46px;padding:5px 6px}.gc-cell .gc-dval{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.gc-bar,.gc-hbar{animation:none}}
+.gc-switch{display:flex;gap:6px;margin:0 0 12px}
+.gc-switch button{
+  font:inherit;font-weight:800;font-size:13.5px;padding:7px 15px;border-radius:99px;cursor:pointer;
+  border:1.5px solid var(--line);background:#f7f9fb;color:var(--muted);
+}
+.gc-switch button[aria-pressed="true"]{background:#0c1b2e;color:#fff;border-color:#0c1b2e}
+#gcDrawer{
+  position:fixed;right:14px;bottom:14px;z-index:95;width:min(430px,calc(100vw - 28px));
+  max-height:82vh;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 28px 60px -20px rgba(12,27,46,.55);padding:22px;
+}
+#gcDrawer[hidden]{display:none}
+#gcDrawer h3{margin:0 34px 2px 0;font-size:21px}
+#gcDrawer .gc-cap{color:var(--muted);font-size:14px;margin:0 0 12px}
+#gcDrawerClose{
+  position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:10px;cursor:pointer;
+  border:1.5px solid var(--line);background:#f7f9fb;font-size:16px;font-weight:800;color:var(--muted);
+}
+.gc-line{fill:none;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+.gc-dot{cursor:pointer}
+.gc-dot:hover{filter:brightness(1.15)}
 </style>
 <script>
 /* GENIE charts Dec 17, 2026 — dashboard "Your store at a glance".
@@ -1211,7 +1239,7 @@ function barChart(data,opts){
   data.forEach(function(d,i){
     var h=Math.max(2,ih*d.value/max), x=padL+i*bw+bw*0.16, w=bw*0.68, y=padT+ih-h;
     s+='<rect class="gc-bar gc-hit" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+
-       '" rx="6" fill="'+(d.color||COL.teal)+'" style="animation-delay:'+(i*35)+'ms"'+tipAttr(d.tip)+'/>';
+       '" rx="6" fill="'+(d.color||COL.teal)+'" style="animation-delay:'+(i*35)+'ms"'+tipAttr(d.tip)+drillAttr(d)+'/>';
     if(data.length<=16||i%2===0)
       s+='<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-12)+'" font-size="12.5" fill="#4d5f70" font-weight="700" text-anchor="middle">'+esc(d.label)+'</text>';
   });
@@ -1240,7 +1268,7 @@ function stackedChart(data){
       if(v<=0) return;
       var h=Math.max(2,ih*v/max); yBase-=h;
       s+='<rect class="gc-bar gc-hit" x="'+x.toFixed(1)+'" y="'+yBase.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+
-         '" fill="'+cols[p]+'" style="animation-delay:'+(i*35)+'ms"'+tipAttr(d.tipHead+' — '+names[p]+': '+usd2(v))+'/>';
+         '" fill="'+cols[p]+'" style="animation-delay:'+(i*35)+'ms"'+tipAttr(d.tipHead+' — '+names[p]+': '+usd2(v))+(d.drill?' data-drill="'+esc(d.drill)+'"':'')+'/>';
     });
     if(data.length<=16||i%2===0)
       s+='<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-12)+'" font-size="12.5" fill="#4d5f70" font-weight="700" text-anchor="middle">'+esc(d.label)+'</text>';
@@ -1259,7 +1287,7 @@ function hbarChart(data,color){
     var y=i*rowH+6, w=Math.max(3,iw*d.value/max);
     s+='<text x="'+(labelW-12)+'" y="'+(y+19)+'" font-size="14.5" fill="#16232f" font-weight="700" text-anchor="end">'+esc(d.label)+'</text>';
     s+='<rect class="gc-hbar gc-hit" x="'+labelW+'" y="'+y+'" width="'+w.toFixed(1)+'" height="26" rx="7" fill="'+(d.color||color||COL.teal)+
-       '" style="animation-delay:'+(i*45)+'ms"'+tipAttr(d.tip)+'/>';
+       '" style="animation-delay:'+(i*45)+'ms"'+tipAttr(d.tip)+drillAttr(d)+'/>';
     s+='<text x="'+(labelW+w+10).toFixed(1)+'" y="'+(y+19)+'" font-size="14.5" fill="#4d5f70" font-weight="800">'+usd(d.value)+'</text>';
   });
   return s+'</svg>';
@@ -1273,12 +1301,12 @@ function donutChart(parts){
     if(p.value<=0) return;
     var frac=p.value/total, a1=a0+frac*Math.PI*2, large=frac>0.5?1:0;
     if(frac>0.999){
-      s+='<circle class="gc-hit" cx="'+cx+'" cy="'+cy+'" r="'+((R+r)/2)+'" fill="none" stroke="'+p.color+'" stroke-width="'+(R-r)+'"'+tipAttr(p.tip)+'/>';
+      s+='<circle class="gc-hit" cx="'+cx+'" cy="'+cy+'" r="'+((R+r)/2)+'" fill="none" stroke="'+p.color+'" stroke-width="'+(R-r)+'"'+tipAttr(p.tip)+drillAttr(p)+'/>';
     }else{
       var x0=cx+R*Math.cos(a0),y0=cy+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cy+R*Math.sin(a1);
       var x2=cx+r*Math.cos(a1),y2=cy+r*Math.sin(a1),x3=cx+r*Math.cos(a0),y3=cy+r*Math.sin(a0);
       s+='<path class="gc-hit" d="M'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+R+' '+R+' 0 '+large+' 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+
-         ' L'+x2.toFixed(1)+' '+y2.toFixed(1)+' A'+r+' '+r+' 0 '+large+' 0 '+x3.toFixed(1)+' '+y3.toFixed(1)+' Z" fill="'+p.color+'"'+tipAttr(p.tip)+'/>';
+         ' L'+x2.toFixed(1)+' '+y2.toFixed(1)+' A'+r+' '+r+' 0 '+large+' 0 '+x3.toFixed(1)+' '+y3.toFixed(1)+' Z" fill="'+p.color+'"'+tipAttr(p.tip)+drillAttr(p)+'/>';
     }
     a0=a1;
   });
@@ -1385,72 +1413,313 @@ function renderSafeAndPayouts(){
   payHtml+='</div>';
   el.innerHTML=safeHtml+payHtml;
 }
+function drillAttr(d){return d&&d.drill?' data-drill="'+esc(d.drill)+'"':'';}
+function lineChart(series,opts){
+  opts=opts||{};
+  var W=720,H=300,padL=8,padR=8,padT=26,padB=34;
+  var max=0,n=0;
+  series.forEach(function(s){n=Math.max(n,s.points.length);s.points.forEach(function(p){if(p.value>max)max=p.value;});});
+  if(max<=0||n<2) return '<p class="gc-empty">No data for this period yet.</p>';
+  var iw=W-padL-padR, ih=H-padT-padB;
+  function X(i){return padL+iw*(n===1?0.5:i/(n-1));}
+  function Y(v){return padT+ih*(1-v/max);}
+  var s='<svg class="gc-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(opts.label||'line chart')+'">';
+  [0.25,0.5,0.75,1].forEach(function(f){
+    var y=padT+ih*(1-f);
+    s+='<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="#e4ebf1"/>';
+    s+='<text x="'+padL+'" y="'+(y-5)+'" font-size="12" fill="#7b8fa1" font-weight="700">'+(opts.money===false?Math.round(max*f):usd(max*f))+'</text>';
+  });
+  series.forEach(function(sr){
+    if(sr.area){
+      var ap='M'+X(0).toFixed(1)+' '+(padT+ih);
+      sr.points.forEach(function(p,i){ap+=' L'+X(i).toFixed(1)+' '+Y(p.value).toFixed(1);});
+      ap+=' L'+X(sr.points.length-1).toFixed(1)+' '+(padT+ih)+' Z';
+      s+='<path d="'+ap+'" fill="'+sr.color+'" opacity="0.14"/>';
+    }
+    var pts=sr.points.map(function(p,i){return X(i).toFixed(1)+','+Y(p.value).toFixed(1);}).join(' ');
+    s+='<polyline class="gc-line" points="'+pts+'" stroke="'+sr.color+'"/>';
+    sr.points.forEach(function(p,i){
+      s+='<circle class="gc-dot gc-hit" cx="'+X(i).toFixed(1)+'" cy="'+Y(p.value).toFixed(1)+'" r="7" fill="'+sr.color+
+         '" stroke="#fff" stroke-width="2.5"'+tipAttr(p.tip)+drillAttr(p)+'/>';
+      if(sr.labels&&(n<=16||i%2===0))
+        s+='<text x="'+X(i).toFixed(1)+'" y="'+(H-12)+'" font-size="12.5" fill="#4d5f70" font-weight="700" text-anchor="middle">'+esc(p.label)+'</text>';
+    });
+  });
+  s+='</svg>';
+  if(series.length>1){
+    s+='<div class="gc-legend">';
+    series.forEach(function(sr){s+='<span><i style="background:'+sr.color+'"></i>'+esc(sr.name)+'</span>';});
+    s+='</div>';
+  }
+  return s;
+}
+function pieChart(parts){
+  var total=0; parts.forEach(function(p){total+=p.value;});
+  if(total<=0) return '<p class="gc-empty">No data for this period yet.</p>';
+  var cx=170,cy=170,R=132,a0=-Math.PI/2,s='';
+  s='<svg class="gc-svg" viewBox="0 0 340 340" role="img" aria-label="pie chart" style="max-width:340px;margin:0 auto">';
+  parts.forEach(function(p){
+    if(p.value<=0) return;
+    var frac=p.value/total,a1=a0+frac*Math.PI*2,large=frac>0.5?1:0;
+    if(frac>0.999){
+      s+='<circle class="gc-hit" cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="'+p.color+'"'+tipAttr(p.tip)+drillAttr(p)+'/>';
+    }else{
+      var x0=cx+R*Math.cos(a0),y0=cy+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cy+R*Math.sin(a1);
+      s+='<path class="gc-hit" d="M'+cx+' '+cy+' L'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+R+' '+R+' 0 '+large+' 1 '+
+         x1.toFixed(1)+' '+y1.toFixed(1)+' Z" fill="'+p.color+'" stroke="#fff" stroke-width="2.5"'+tipAttr(p.tip)+drillAttr(p)+'/>';
+    }
+    a0=a1;
+  });
+  s+='</svg><div class="gc-legend" style="justify-content:center">';
+  parts.forEach(function(p){
+    s+='<span><i style="background:'+p.color+'"></i>'+esc(p.label)+' <b>'+usd(p.value)+'</b> ('+Math.round(100*p.value/total)+'%)</span>';
+  });
+  return s+'</div>';
+}
+var PIE_COLORS=['#0e8570','#f5a623','#1d4e6b','#38a3c7','#d64541','#7c5cbf','#4caf7d','#e07b39'];
+function withColors(list){list.forEach(function(d,i){d.color=PIE_COLORS[i%PIE_COLORS.length];});return list;}
+
+/* chart definitions: each card can flip between forms of the same data */
+var chartType={};
+var CHART_DEFS=[
+ {id:'gcSalesDay',types:['bar','line'],render:function(days,type){
+   var avg=days.length?sumDays(days,'total')/days.length:0;
+   var data=days.map(function(d){return {label:fmtDay(d.date),value:d.total,drill:'day:'+d.date,
+     tip:fmtDayLong(d.date)+': '+usd2(d.total)+' · '+d.txns+' transactions — tap for detail'};});
+   return type==='line'
+     ? lineChart([{name:'Sales',color:COL.teal,area:true,labels:true,points:data}],{label:'Sales by day'})
+     : barChart(data,{avg:avg,label:'Sales by day'});
+ }},
+ {id:'gcSalesShift',types:['bar','line'],render:function(days,type){
+   if(type==='line'){
+     var names=['1st shift','2nd shift','3rd shift'],cols=[COL.navy,COL.teal,COL.amber];
+     return lineChart(names.map(function(n,p){
+       return {name:n,color:cols[p],labels:p===0,points:days.map(function(d){
+         return {label:fmtDay(d.date),value:d.shifts[p+1]||0,drill:'day:'+d.date,
+           tip:fmtDayLong(d.date)+' — '+n+': '+usd2(d.shifts[p+1]||0)+' — tap for detail'};})};
+     }),{label:'Sales by shift'});
+   }
+   return stackedChart(days.map(function(d){
+     return {label:fmtDay(d.date),parts:[d.shifts[1]||0,d.shifts[2]||0,d.shifts[3]||0],tipHead:fmtDayLong(d.date),drill:'day:'+d.date};
+   }));
+ }},
+ {id:'gcSplit',types:['donut','bar','pie'],render:function(days,type){
+   var cash=sumDays(days,'cashEBT'),credit=sumDays(days,'credit'),debit=sumDays(days,'debit');
+   var splitDays=days.filter(function(d){return d.splitShifts>0;}).length;
+   var parts=[
+     {label:'Cash + EBT',value:cash,color:COL.amber,tip:'Cash + EBT combined: '+usd2(cash)},
+     {label:'Credit',value:credit,color:COL.teal,tip:'Credit cards: '+usd2(credit)},
+     {label:'Debit',value:debit,color:COL.navy,tip:'Debit cards: '+usd2(debit)}];
+   var body=type==='bar'?hbarChart(parts):type==='pie'?pieChart(parts):donutChart(parts);
+   return body+'<p class="gc-cap" style="text-align:center;margin:10px 0 0">Split available for '+splitDays+' of '+days.length+' days shown.</p>';
+ }},
+ {id:'gcDept',types:['bar','pie'],render:function(days,type){
+   var dept={};
+   days.forEach(function(d){Object.keys(d.dept).forEach(function(k){dept[k]=r2((dept[k]||0)+d.dept[k]);});});
+   var list=Object.keys(dept).map(function(k){
+     return {label:k,value:dept[k],drill:'dept:'+k,tip:k+': '+usd2(dept[k])+' in the last '+range+' days — tap for detail'};
+   }).sort(function(a,b){return b.value-a.value;}).slice(0,8);
+   return type==='pie'?pieChart(withColors(list)):hbarChart(list,COL.navy);
+ }},
+ {id:'gcVoid',types:['bar','line'],render:function(days,type){
+   var data=days.map(function(d){
+     return {label:fmtDay(d.date),value:d.voids,color:d.voids>=12?COL.red:COL.sky,drill:'day:'+d.date,
+       tip:fmtDayLong(d.date)+': '+d.voids+' voids · '+d.nosales+' no-sales — tap for detail'};
+   });
+   var sorted=days.map(function(d){return d.voids;}).sort(function(a,b){return a-b;});
+   var median=sorted.length?sorted[Math.floor(sorted.length/2)]:0;
+   var spikes=days.filter(function(d){return d.voids>=12||(median>0&&d.voids>=median*2.5&&d.voids>=8);});
+   var note=spikes.length
+     ? '<p class="gc-flag">\u26A0 Void spike: '+spikes.map(function(d){return fmtDay(d.date)+' had '+d.voids+' voids';}).join('; ')+
+       ' (typical day here: about '+median+'). Worth a look.</p>'
+     : '<p class="gc-ok">No void spikes in this period. Typical day: about '+median+' voids.</p>';
+   var body=type==='line'
+     ? lineChart([{name:'Voids',color:COL.sky,area:true,labels:true,points:data}],{label:'Voids by day',money:false})
+     : barChart(data,{label:'Voids by day',money:false});
+   return body+note+'<p class="gc-cap" style="margin:10px 0 0">Hover or tap for voids and no-sales that day.</p>';
+ }},
+ {id:'gcProfitDay',types:['bar','line'],render:function(days,type){
+   var data=days.map(function(d){return {label:fmtDay(d.date),value:d.profit,color:COL.tealD,drill:'day:'+d.date,
+     tip:fmtDayLong(d.date)+' goods profit: '+usd2(d.profit)+' — tap for detail'};});
+   return type==='line'
+     ? lineChart([{name:'Goods profit',color:COL.tealD,area:true,labels:true,points:data}],{label:'Goods profit by day'})
+     : barChart(data,{label:'Goods profit by day'});
+ }},
+ {id:'gcProfitCat',types:['bar','pie'],render:function(days,type){
+   var pc={};
+   days.forEach(function(d){
+     Object.keys(d.dept).forEach(function(k){
+       if(MARGIN_SHARE[k]!=null&&MARGIN_SHARE[k]>0) pc[k]=r2((pc[k]||0)+d.dept[k]*MARGIN_SHARE[k]);
+     });
+   });
+   var list=Object.keys(pc).map(function(k){
+     return {label:k,value:pc[k],drill:'dept:'+k,tip:k+' profit: '+usd2(pc[k])+' (last '+range+' days) — tap for detail'};
+   }).sort(function(a,b){return b.value-a.value;});
+   var body=type==='pie'?pieChart(withColors(list)):hbarChart(list,COL.teal);
+   return body+'<p class="gc-cap" style="margin:10px 0 0">Only categories with a margin given count. Others show as margin not given in the profit reports.</p>';
+ }},
+ {id:'gcCig',types:['bar','line'],render:function(days,type){
+   var data=days.map(function(d){
+     var v=d.dept['Cigarettes']||0;
+     return {label:fmtDay(d.date),value:v,color:'#b97a08',drill:'dept:Cigarettes',
+       tip:fmtDayLong(d.date)+' cigarettes: '+usd2(v)+' — tap for detail'};
+   });
+   var total=sumDays(data,'value'), avg=days.length?total/days.length:0;
+   var body=type==='line'
+     ? lineChart([{name:'Cigarettes',color:'#b97a08',area:true,labels:true,points:data}],{label:'Cigarettes by day'})
+     : barChart(data,{avg:avg,label:'Cigarettes by day'});
+   return body+'<p class="gc-cap" style="margin:10px 0 0">Last '+range+' days: <b>'+usd(total)+'</b> · average <b>'+usd(avg)+'</b> a day.</p>';
+ }},
+ {id:'gcGasMix',types:['bar','donut','line'],render:function(days,type){
+   var gas=sumDays(days,'gas'), inside=sumDays(days,'inside');
+   if(type==='donut'){
+     return donutChart([
+       {label:'Gasoline',value:gas,color:COL.amber,tip:'Gasoline sales: '+usd2(gas)},
+       {label:'Inside store',value:inside,color:COL.teal,tip:'Inside sales: '+usd2(inside)}]);
+   }
+   if(type==='line'){
+     return lineChart([
+       {name:'Gasoline',color:COL.amber,labels:true,points:days.map(function(d){
+         return {label:fmtDay(d.date),value:d.gas,drill:'day:'+d.date,tip:fmtDayLong(d.date)+' gasoline: '+usd2(d.gas)};})},
+       {name:'Inside store',color:COL.teal,points:days.map(function(d){
+         return {label:fmtDay(d.date),value:d.inside,drill:'day:'+d.date,tip:fmtDayLong(d.date)+' inside: '+usd2(d.inside)};})}
+     ],{label:'Gas vs inside sales'});
+   }
+   var W=720,H=300,padL=8,padR=8,padT=26,padB=34,max=0;
+   days.forEach(function(d){max=Math.max(max,d.gas+d.inside);});
+   if(max<=0) return '<p class="gc-empty">No data for this period yet.</p>';
+   var iw=W-padL-padR,ih=H-padT-padB,bw=iw/days.length,s='';
+   s='<svg class="gc-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Gas vs inside sales">';
+   days.forEach(function(d,i){
+     var x=padL+i*bw+bw*0.16,w=bw*0.68,yBase=padT+ih;
+     [[d.inside,COL.teal,'Inside store'],[d.gas,COL.amber,'Gasoline']].forEach(function(part){
+       if(part[0]<=0) return;
+       var h=Math.max(2,ih*part[0]/max); yBase-=h;
+       s+='<rect class="gc-bar gc-hit" x="'+x.toFixed(1)+'" y="'+yBase.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+
+          '" fill="'+part[1]+'" style="animation-delay:'+(i*35)+'ms"'+
+          tipAttr(fmtDayLong(d.date)+' — '+part[2]+': '+usd2(part[0])+' — tap for detail')+' data-drill="day:'+d.date+'"/>';
+     });
+     if(days.length<=16||i%2===0)
+       s+='<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-12)+'" font-size="12.5" fill="#4d5f70" font-weight="700" text-anchor="middle">'+fmtDay(d.date)+'</text>';
+   });
+   var tot=gas+inside;
+   return s+'</svg><div class="gc-legend"><span><i style="background:'+COL.amber+'"></i>Gasoline <b>'+usd(gas)+'</b>'+
+     (tot?' ('+Math.round(100*gas/tot)+'%)':'')+'</span><span><i style="background:'+COL.teal+'"></i>Inside store <b>'+usd(inside)+'</b>'+
+     (tot?' ('+Math.round(100*inside/tot)+'%)':'')+'</span></div>';
+ }}
+];
 function renderCharts(){
   var days=lastDays(range);
-  var el;
-  el=document.getElementById('gcSalesDay');
-  if(el){
-    var avg=days.length?sumDays(days,'total')/days.length:0;
-    el.innerHTML=barChart(days.map(function(d){
-      return {label:fmtDay(d.date),value:d.total,tip:fmtDayLong(d.date)+': '+usd2(d.total)+' · '+d.txns+' transactions'};
-    }),{avg:avg,label:'Sales by day'});
-  }
-  el=document.getElementById('gcSalesShift');
-  if(el) el.innerHTML=stackedChart(days.map(function(d){
-    return {label:fmtDay(d.date),parts:[d.shifts[1]||0,d.shifts[2]||0,d.shifts[3]||0],tipHead:fmtDayLong(d.date)};
-  }));
-  el=document.getElementById('gcSplit');
-  if(el){
-    var cash=sumDays(days,'cashEBT'),credit=sumDays(days,'credit'),debit=sumDays(days,'debit');
-    var splitDays=days.filter(function(d){return d.splitShifts>0;}).length;
-    el.innerHTML=donutChart([
-      {label:'Cash + EBT',value:cash,color:COL.amber,tip:'Cash + EBT combined: '+usd2(cash)},
-      {label:'Credit',value:credit,color:COL.teal,tip:'Credit cards: '+usd2(credit)},
-      {label:'Debit',value:debit,color:COL.navy,tip:'Debit cards: '+usd2(debit)}
-    ])+'<p class="gc-cap" style="text-align:center;margin:10px 0 0">Split available for '+splitDays+' of '+days.length+' days shown.</p>';
-  }
-  el=document.getElementById('gcDept');
-  if(el){
-    var dept={};
-    days.forEach(function(d){Object.keys(d.dept).forEach(function(k){dept[k]=r2((dept[k]||0)+d.dept[k]);});});
-    var list=Object.keys(dept).map(function(k){return {label:k,value:dept[k],tip:k+': '+usd2(dept[k])+' in the last '+range+' days'};})
-      .sort(function(a,b){return b.value-a.value;}).slice(0,8);
-    el.innerHTML=hbarChart(list,COL.navy);
-  }
-  el=document.getElementById('gcProfitDay');
-  if(el) el.innerHTML=barChart(days.map(function(d){
-    return {label:fmtDay(d.date),value:d.profit,color:COL.tealD,tip:fmtDayLong(d.date)+' goods profit: '+usd2(d.profit)};
-  }),{label:'Goods profit by day'});
-  el=document.getElementById('gcProfitCat');
-  if(el){
-    var pc={};
-    days.forEach(function(d){
-      Object.keys(d.dept).forEach(function(k){
-        if(MARGIN_SHARE[k]!=null&&MARGIN_SHARE[k]>0) pc[k]=r2((pc[k]||0)+d.dept[k]*MARGIN_SHARE[k]);
+  CHART_DEFS.forEach(function(def){
+    var el=document.getElementById(def.id); if(!el) return;
+    el.innerHTML=def.render(days,chartType[def.id]||def.types[0]);
+  });
+}
+function initSwitchers(){
+  CHART_DEFS.forEach(function(def){
+    var el=document.getElementById(def.id); if(!el||!el.parentNode) return;
+    if(el.parentNode.querySelector('.gc-switch')) return;
+    var sw=document.createElement('div');
+    sw.className='gc-switch';
+    sw.setAttribute('role','group');
+    sw.setAttribute('aria-label','Chart type');
+    def.types.forEach(function(t){
+      var b=document.createElement('button');
+      b.type='button'; b.textContent=t.charAt(0).toUpperCase()+t.slice(1);
+      b.setAttribute('aria-pressed',String((chartType[def.id]||def.types[0])===t));
+      b.addEventListener('click',function(){
+        chartType[def.id]=t;
+        var btns=sw.querySelectorAll('button');
+        for(var i=0;i<btns.length;i++) btns[i].setAttribute('aria-pressed',String(btns[i]===b));
+        if(DATA) renderCharts();
       });
+      sw.appendChild(b);
     });
-    var plist=Object.keys(pc).map(function(k){
-      return {label:k,value:pc[k],tip:k+' profit: '+usd2(pc[k])+' (last '+range+' days)'};
-    }).sort(function(a,b){return b.value-a.value;});
-    el.innerHTML=hbarChart(plist,COL.teal)+
-      '<p class="gc-cap" style="margin:10px 0 0">Only categories with a margin given count. Others show as margin not given in the profit reports.</p>';
+    el.parentNode.insertBefore(sw,el);
+  });
+}
+/* ---------- drill-down detail ---------- */
+function detailRow(lab,val){return '<div class="gc-payee"><span>'+esc(lab)+'</span><b>'+esc(val)+'</b></div>';}
+function openDrawer(html){
+  var dr=document.getElementById('gcDrawer'),body=document.getElementById('gcDrawerBody');
+  if(!dr||!body) return;
+  body.innerHTML=html; dr.hidden=false;
+}
+function dayDetail(date){
+  var d=DATA.days[date]; if(!d) return;
+  var h='<h3>'+esc(fmtDayLong(date))+'</h3><p class="gc-cap">Day detail from the closing reports.</p>';
+  h+=detailRow('Total sales',usd2(d.total));
+  h+=detailRow('1st shift (overnight)',d.shifts[1]!=null?usd2(d.shifts[1]):'not in');
+  h+=detailRow('2nd shift (morning)',d.shifts[2]!=null?usd2(d.shifts[2]):'not in');
+  h+=detailRow('3rd shift (evening)',d.shifts[3]!=null?usd2(d.shifts[3]):'not in');
+  h+=detailRow('Gasoline sales',usd2(d.gas));
+  h+=detailRow('Inside sales',usd2(d.inside));
+  if(d.splitShifts){
+    h+=detailRow('Cash + EBT',usd2(d.cashEBT));
+    h+=detailRow('Credit',usd2(d.credit));
+    h+=detailRow('Debit',usd2(d.debit));
+  }else h+=detailRow('Payment split','not in yet');
+  h+=detailRow('Goods profit (margin categories)',usd2(d.profit));
+  h+=detailRow('Pay outs',usd2(d.payouts));
+  if(d.payees.length) mergePayees(d.payees).forEach(function(g){h+=detailRow('  to '+g.name,usd2(g.amt));});
+  h+=detailRow('Transactions',String(d.txns));
+  h+=detailRow('Voids / no-sales',d.voids+' / '+d.nosales);
+  var top=Object.keys(d.dept).map(function(k){return [k,d.dept[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,5);
+  if(top.length){
+    h+='<p class="gc-cap" style="margin:14px 0 4px"><b>Top departments</b></p>';
+    top.forEach(function(t){h+=detailRow(t[0],usd2(t[1]));});
   }
-  el=document.getElementById('gcVoid');
-  if(el){
-    var vdata=days.map(function(d){
-      return {label:fmtDay(d.date),value:d.voids,color:d.voids>=12?COL.red:COL.sky,
-        tip:fmtDayLong(d.date)+': '+d.voids+' voids · '+d.nosales+' no-sales'};
-    });
-    var sorted=days.map(function(d){return d.voids;}).sort(function(a,b){return a-b;});
-    var median=sorted.length?sorted[Math.floor(sorted.length/2)]:0;
-    var spikes=days.filter(function(d){return d.voids>=12||(median>0&&d.voids>=median*2.5&&d.voids>=8);});
-    var note=spikes.length
-      ? '<p class="gc-flag">\u26A0 Void spike: '+spikes.map(function(d){return fmtDay(d.date)+' had '+d.voids+' voids';}).join('; ')+
-        ' (typical day here: about '+median+'). Worth a look.</p>'
-      : '<p class="gc-ok">No void spikes in this period. Typical day: about '+median+' voids.</p>';
-    el.innerHTML=barChart(vdata,{label:'Voids by day',money:false})+note+
-      '<p class="gc-cap" style="margin:10px 0 0">Hover or tap a bar for voids and no-sales that day.</p>';
+  openDrawer(h);
+}
+function deptDetail(name){
+  var days=lastDays(range),total=0,best=null,active=0;
+  days.forEach(function(d){
+    var v=d.dept[name]||0; total=r2(total+v);
+    if(v>0){active++; if(!best||v>best.v) best={date:d.date,v:v};}
+  });
+  var h='<h3>'+esc(name)+'</h3><p class="gc-cap">Last '+range+' days in the closing reports.</p>';
+  h+=detailRow('Sales',usd2(total));
+  h+=detailRow('Average per day',usd2(days.length?total/days.length:0));
+  if(best) h+=detailRow('Best day',fmtDayLong(best.date)+' — '+usd2(best.v));
+  h+=detailRow('Days with sales',active+' of '+days.length);
+  if(MARGIN_SHARE[name]!=null){
+    h+=detailRow('Goods profit',usd2(total*MARGIN_SHARE[name]));
+  }else{
+    h+=detailRow('Goods profit','margin not given');
   }
+  openDrawer(h);
+}
+function initDrill(){
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    while(t&&t!==document&&!(t.getAttribute&&t.getAttribute('data-drill'))) t=t.parentNode;
+    if(!t||t===document) return;
+    var spec=t.getAttribute('data-drill'),i=spec.indexOf(':');
+    var kind=spec.slice(0,i),key=spec.slice(i+1);
+    if(!DATA) return;
+    if(kind==='day') dayDetail(key);
+    else if(kind==='dept') deptDetail(key);
+  });
+  var close=document.getElementById('gcDrawerClose');
+  if(close) close.addEventListener('click',function(){
+    var dr=document.getElementById('gcDrawer'); if(dr) dr.hidden=true;
+  });
+}
+function renderBestWorst(){
+  var el=document.getElementById('gcBestWorst'); if(!el) return;
+  var latest=DATA.order[DATA.order.length-1], ms=latest.slice(0,8)+'01';
+  var month=DATA.order.filter(function(ds){return ds>=ms&&ds<=latest;}).map(function(ds){return DATA.days[ds];});
+  if(!month.length){el.innerHTML='';return;}
+  var best=month[0],worst=month[0];
+  month.forEach(function(d){if(d.total>best.total)best=d;if(d.total<worst.total)worst=d;});
+  function card(title,d,cls){
+    return '<div class="gc-kpi '+cls+'"><div class="gc-lab">'+title+' — '+MON[toDate(latest).getMonth()]+'</div>'+
+      '<div class="gc-big">'+usd(d.total)+'</div><div class="gc-note">'+esc(fmtDayLong(d.date))+
+      (Object.keys(d.shifts).length<3?' · still in progress ('+Object.keys(d.shifts).length+' of 3 shifts)':'')+
+      ' · tap a chart day for its detail</div></div>';
+  }
+  el.innerHTML='<div class="gc-kpis" style="margin:0">'+
+    card('Best day of the month',best,'teal')+card('Quietest day of the month',worst,'')+'</div>';
 }
 function renderHeat(){
   var el=document.getElementById('gcHeat'); if(!el) return;
@@ -1483,7 +1752,7 @@ function renderHeat(){
     '<span><i style="background:#7fd1bd"></i></span><span><i style="background:#0e8570"></i></span><span>Busier</span></div>';
 }
 function renderAll(){
-  renderToday(); renderWeekMonth(); renderSafeAndPayouts(); renderCharts(); renderHeat();
+  renderToday(); renderWeekMonth(); renderBestWorst(); renderSafeAndPayouts(); renderCharts(); renderHeat();
   var st=document.getElementById('gcStatus');
   if(st&&DATA.generatedAt){
     var d=new Date(DATA.generatedAt);
@@ -1531,7 +1800,7 @@ function load(){
   });
 }
 if(typeof document!=='undefined'&&document.getElementById('genieCharts')){
-  initTip();
+  initTip(); initSwitchers(); initDrill();
   var btns=document.querySelectorAll('#genieCharts .gc-range button');
   for(var i=0;i<btns.length;i++)(function(b){
     b.addEventListener('click',function(){setRange(+b.getAttribute('data-range'));});
@@ -1540,7 +1809,7 @@ if(typeof document!=='undefined'&&document.getElementById('genieCharts')){
 }
 if(typeof module!=='undefined'&&module.exports){
   module.exports={parseFeed:parseFeed,parsePayees:parsePayees,mergePayees:mergePayees,samePerson:samePerson,
-    barChart:barChart,stackedChart:stackedChart,hbarChart:hbarChart,donutChart:donutChart,MARGIN_SHARE:MARGIN_SHARE};
+    barChart:barChart,stackedChart:stackedChart,hbarChart:hbarChart,donutChart:donutChart,lineChart:lineChart,pieChart:pieChart,CHART_DEFS:CHART_DEFS,MARGIN_SHARE:MARGIN_SHARE};
 }
 })();
 </script>
