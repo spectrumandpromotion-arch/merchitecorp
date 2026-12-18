@@ -113,6 +113,7 @@
 <button type="button" data-period="lastmonth" aria-pressed="false">Last month</button>
 </div>
 <p class="gc-periodlabel" id="gcPeriodLabel"></p>
+<div id="gcMeaning"></div>
 <div id="gcToday"></div>
 <div class="gc-grid" id="gcSafePay"></div>
 <div class="gc-grid">
@@ -1159,6 +1160,17 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .gc-ebt-shiftrow .gc-seeall{margin-top:0}
 .gc-ebt-note{padding-bottom:12px}
 
+/* meaningful numbers strip (Dec 17, 2026): automated figures only,
+   no manual counting; top of every period view */
+.gc-meaning{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin:0 0 16px}
+.gc-meaning .gc-kpi .gc-big{font-size:30px}
+.gc-mdept{grid-column:span 2}
+@media(max-width:640px){.gc-mdept{grid-column:span 1}}
+.gc-mrow{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:15.5px}
+.gc-mrow:last-child{border-bottom:0}
+.gc-mrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.gc-mup{color:#0b6b5d}.gc-mdown{color:#b3261e}
+
 </style>
 <script>
 /* GENIE charts Dec 17, 2026 — front-screen store dashboard (period views + pay-outs drill-down).
@@ -1207,12 +1219,12 @@ function parseFeed(j){
     if(shiftLabel.indexOf('Custom Period')>=0) continue;        /* not a closed shift */
     var sh=shiftLabel.indexOf('1st')===0?1:shiftLabel.indexOf('2nd')===0?2:shiftLabel.indexOf('3rd')===0?3:0;
     if(!days[date]){
-      days[date]={date:date,total:0,gas:0,inside:0,txns:0,voids:0,nosales:0,payouts:0,
+      days[date]={date:date,total:0,gas:0,gallons:0,inside:0,txns:0,voids:0,nosales:0,payouts:0,
         cashEBT:0,credit:0,debit:0,expDep:0,splitShifts:0,shifts:{},shiftRecs:{},payees:[],profit:0,dept:{}};
       order.push(date);
     }
     var d=days[date], total=num(r[4]);
-    d.total=r2(d.total+total); d.gas=r2(d.gas+num(r[9])); d.inside=r2(d.inside+num(r[10]));
+    d.total=r2(d.total+total); d.gas=r2(d.gas+num(r[9])); d.gallons=d.gallons+num(r[8]); d.inside=r2(d.inside+num(r[10]));
     d.txns+=num(r[6]); d.voids+=num(r[12]); d.nosales+=num(r[13]); d.payouts=r2(d.payouts+num(r[15]));
     if(sh) d.shifts[sh]=r2((d.shifts[sh]||0)+total);
     var cash=num(r[20]), credit=num(r[24]), debit=num(r[25]);
@@ -1229,12 +1241,12 @@ function parseFeed(j){
       /* per-shift record: powers This-shift view and shift drill-down */
       var rec=d.shiftRecs[sh];
       if(!rec){
-        rec={date:date,shiftNum:sh,hasSales:false,total:0,gas:0,inside:0,txns:0,voids:0,nosales:0,
+        rec={date:date,shiftNum:sh,hasSales:false,total:0,gas:0,gallons:0,inside:0,txns:0,voids:0,nosales:0,
           payouts:0,cashEBT:0,credit:0,debit:0,splitShifts:0,profit:0,dept:{},payees:[]};
         d.shiftRecs[sh]=rec;
       }
       rec.hasSales=true;
-      rec.total=r2(rec.total+total); rec.gas=r2(rec.gas+num(r[9])); rec.inside=r2(rec.inside+num(r[10]));
+      rec.total=r2(rec.total+total); rec.gas=r2(rec.gas+num(r[9])); rec.gallons=rec.gallons+num(r[8]); rec.inside=r2(rec.inside+num(r[10]));
       rec.txns+=num(r[6]); rec.voids+=num(r[12]); rec.nosales+=num(r[13]);
       rec.payouts=r2(rec.payouts+num(r[15]));
       if(hasSplit){ rec.cashEBT=r2(rec.cashEBT+cash); rec.credit=r2(rec.credit+credit);
@@ -1502,11 +1514,11 @@ var SHIFT_SHORT={1:'1st',2:'2nd',3:'3rd'};
 function weekStart(s){var d=toDate(s);var dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow);return dstr(d);}
 function monthEnd(s){var d=toDate(s);return dstr(new Date(d.getFullYear(),d.getMonth()+1,0));}
 function aggOf(list){
-  var a={total:0,gas:0,inside:0,txns:0,voids:0,nosales:0,payouts:0,cashEBT:0,credit:0,debit:0,
+  var a={total:0,gas:0,gallons:0,inside:0,txns:0,voids:0,nosales:0,payouts:0,cashEBT:0,credit:0,debit:0,
     splitShifts:0,profit:0,dept:{},payees:[],shifts:{}};
   list.forEach(function(d){
     ['total','gas','inside','payouts','cashEBT','credit','debit','profit'].forEach(function(k){a[k]=r2(a[k]+(d[k]||0));});
-    a.txns+=d.txns||0; a.voids+=d.voids||0; a.nosales+=d.nosales||0; a.splitShifts+=d.splitShifts||0;
+    a.gallons+=d.gallons||0; a.txns+=d.txns||0; a.voids+=d.voids||0; a.nosales+=d.nosales||0; a.splitShifts+=d.splitShifts||0;
     Object.keys(d.dept||{}).forEach(function(k){a.dept[k]=r2((a.dept[k]||0)+d.dept[k]);});
     a.payees=a.payees.concat(d.payees||[]);
     if(d.shiftNum) a.shifts[d.shiftNum]=r2((a.shifts[d.shiftNum]||0)+d.total);
@@ -1589,6 +1601,140 @@ function deltaChip(cur,prev){
   var pct=Math.round(1000*(cur-prev)/prev)/10;
   var up=cur>=prev;
   return '<span class="gc-delta '+(up?'up':'down')+'">'+(up?'▲ ':'▼ ')+Math.abs(pct)+'% vs before</span>';
+}
+
+/* ---------- meaningful numbers: automated only, no manual counting ----------
+   Baselines come from the same feed history: the same weekday(s) in earlier
+   weeks for shift/today/week, the same point in earlier months for month,
+   earlier whole months for last month. A part-finished day is compared with
+   the same shifts of normal days, never with whole days. */
+var DOW_LONG=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function shiftsPresent(d){return [1,2,3].filter(function(sh){var r=d.shiftRecs[sh];return r&&r.hasSales;});}
+function baselinePeriods(){
+  var out=[],latest=CUR.latest;
+  function dayAgg(ds){var d=DATA.days[ds];return d&&d.total>0?aggOf([d]):null;}
+  function spanAgg(from,to,minFrac){
+    var l=daysBetween(DATA,from,to).filter(function(d){return d.total>0;});
+    var cal=Math.round((toDate(to)-toDate(from))/86400000)+1;
+    return l.length&&l.length>=cal*(minFrac==null?0.8:minFrac)?aggOf(l):null;
+  }
+  if(CUR.key==='shift'&&CUR.shiftRec){
+    var rec=CUR.shiftRec;
+    for(var w=1;w<=6;w++){
+      var d=DATA.days[addDays(rec.date,-7*w)],r=d&&d.shiftRecs[rec.shiftNum];
+      if(r&&r.hasSales&&r.total>0) out.push(aggOf([r]));
+    }
+    return {label:'vs a normal '+DOW_LONG[toDate(rec.date).getDay()]+' '+SHIFT_SHORT[rec.shiftNum]+' shift',
+      unit:out.length+' earlier '+DOW_LONG[toDate(rec.date).getDay()]+'s',periods:out};
+  }
+  if(CUR.key==='today'){
+    var present=shiftsPresent(DATA.days[latest]),partial=present.length<3;
+    for(var w2=1;w2<=6;w2++){
+      var dd=DATA.days[addDays(latest,-7*w2)]; if(!dd) continue;
+      if(partial){
+        var recs=present.map(function(sh){return dd.shiftRecs[sh];})
+          .filter(function(r){return r&&r.hasSales;});
+        if(recs.length===present.length&&recs.length) out.push(aggOf(recs));
+      }else if(dd.total>0&&shiftsPresent(dd).length===3) out.push(aggOf([dd]));
+    }
+    return {label:'vs a normal '+DOW_LONG[toDate(latest).getDay()]+(partial?' (same shifts, so far)':''),
+      unit:out.length+' earlier '+DOW_LONG[toDate(latest).getDay()]+'s',periods:out};
+  }
+  function spanLike(from,to,present){
+    /* full days from..to-1 plus, if the current last day is part-finished,
+       only the same shifts of the baseline last day */
+    if(present.length>=3) return spanAgg(from,to,1);
+    var days=daysBetween(DATA,from,addDays(to,-1)).filter(function(d){return d.total>0;});
+    var cal=Math.round((toDate(to)-toDate(from))/86400000);
+    if(days.length<cal) return null;
+    var last=DATA.days[to]; if(!last) return null;
+    var recs=present.map(function(sh){return last.shiftRecs[sh];})
+      .filter(function(r){return r&&r.hasSales;});
+    if(recs.length!==present.length) return null;
+    return aggOf(days.concat(recs));
+  }
+  if(CUR.key==='week'){
+    var ws=weekStart(latest),span=CUR.days.length;
+    var presentW=shiftsPresent(DATA.days[latest]);
+    for(var w3=1;w3<=4;w3++){
+      var a=spanLike(addDays(ws,-7*w3),addDays(latest,-7*w3),presentW);
+      if(a) out.push(a);
+    }
+    return {label:'vs a normal '+span+'-day start to the week'+(presentW.length<3?' (so far)':''),
+      unit:out.length+' earlier week'+(out.length===1?'':'s')+', same days',periods:out};
+  }
+  if(CUR.key==='month'){
+    var dom=toDate(latest).getDate();
+    var presentM=shiftsPresent(DATA.days[latest]);
+    for(var m=1;m<=3;m++){
+      var base=new Date(toDate(latest).getFullYear(),toDate(latest).getMonth()-m,1);
+      var ms=dstr(base),me=dstr(new Date(base.getFullYear(),base.getMonth(),Math.min(dom,new Date(base.getFullYear(),base.getMonth()+1,0).getDate())));
+      var a2=presentM.length<3?spanLike(ms,me,presentM):spanAgg(ms,me);
+      if(a2) out.push(a2);
+    }
+    return {label:'vs a normal month by the '+dom+(dom===1?'st':dom===2?'nd':dom===3?'rd':'th')+(presentM.length<3?' (so far)':''),
+      unit:out.length+' earlier month'+(out.length===1?'':'s')+', same point',periods:out};
+  }
+  /* lastmonth: earlier whole months in the reports */
+  var start=CUR.from;
+  for(var m2=1;m2<=3;m2++){
+    var b=new Date(toDate(start).getFullYear(),toDate(start).getMonth()-m2,1);
+    var a3=spanAgg(dstr(b),dstr(new Date(b.getFullYear(),b.getMonth()+1,0)));
+    if(a3) out.push(a3);
+  }
+  return {label:'vs a normal month',unit:out.length+' earlier month'+(out.length===1?'':'s'),periods:out};
+}
+function pct1(x){return (Math.round(x*10)/10).toFixed(1);}
+function renderMeaning(){
+  var el=document.getElementById('gcMeaning'); if(!el) return;
+  var a=CUR.agg,base=baselinePeriods(),ps=base.periods;
+  var avg=function(fn){return ps.length?ps.reduce(function(t,p){return t+fn(p);},0)/ps.length:0;};
+  var cards='';
+  /* 1) period vs normal */
+  var normal=avg(function(p){return p.total;});
+  if(normal>0){
+    var pct=100*(a.total-normal)/normal,up=pct>=0;
+    cards+='<div class="gc-kpi '+(up?'teal':'')+'"><div class="gc-lab">Sales '+esc(base.label)+'</div>'+
+      '<div class="gc-big '+(up?'gc-mup':'gc-mdown')+'">'+(up?'▲ ':'▼ ')+pct1(Math.abs(pct))+'%</div>'+
+      '<div class="gc-note">normal is '+usd(normal)+' · average of '+esc(base.unit)+' in the reports</div></div>';
+  }else{
+    cards+='<div class="gc-kpi"><div class="gc-lab">Sales vs normal</div><div class="gc-big">—</div>'+
+      '<div class="gc-note">not enough earlier history in the reports yet</div></div>';
+  }
+  /* 2) departments moving vs their usual */
+  var movers=[];
+  if(ps.length){
+    var usualDeptTotal=avg(function(p){return Object.keys(p.dept).reduce(function(t,k){return t+p.dept[k];},0);});
+    var floor=Math.max(20,0.02*usualDeptTotal);
+    CATS.forEach(function(name){
+      var usual=avg(function(p){return p.dept[name]||0;}),cur=a.dept[name]||0;
+      if(usual>=floor) movers.push({name:name,cur:cur,usual:usual,pct:100*(cur-usual)/usual,diff:cur-usual});
+    });
+    movers.sort(function(x,y){return Math.abs(y.diff)-Math.abs(x.diff);});
+  }
+  var ups=movers.filter(function(m){return m.pct>0;}).slice(0,2);
+  var downs=movers.filter(function(m){return m.pct<0;}).slice(0,2);
+  var mrow=function(m){
+    var up=m.pct>=0;
+    return '<div class="gc-mrow"><span>'+esc(m.name)+'</span><b class="'+(up?'gc-mup':'gc-mdown')+'">'+
+      (up?'▲ ':'▼ ')+pct1(Math.abs(m.pct))+'% <span style="color:var(--muted);font-weight:700">('+usd(m.cur)+' vs usual '+usd(m.usual)+')</span></b></div>';
+  };
+  cards+='<div class="gc-kpi teal gc-mdept"><div class="gc-lab">Departments moving vs their usual</div>'+
+    (ups.length||downs.length
+      ? '<div style="margin-top:6px">'+ups.map(mrow).join('')+downs.map(mrow).join('')+'</div>'
+      : '<div class="gc-note" style="margin-top:8px">No department history to compare yet.</div>')+
+    '</div>';
+  /* 3) inside sales per gallon */
+  cards+='<div class="gc-kpi navy"><div class="gc-lab">Inside sales per gallon</div>'+
+    '<div class="gc-big">'+(a.gallons>0?usd2(a.inside/a.gallons):'—')+'</div>'+
+    '<div class="gc-note">'+(a.gallons>0
+      ? Math.round(a.gallons).toLocaleString('en-US')+' gallons sold · how well fuel customers buy inside'
+      : 'no gallons in the reports for this period')+'</div></div>';
+  /* 4) pay outs as % of sales (card-fee % is not in the feed — not shown) */
+  cards+='<div class="gc-kpi"><div class="gc-lab">Pay outs as % of sales</div>'+
+    '<div class="gc-big">'+(a.total>0?pct1(100*a.payouts/a.total)+'%':'—')+'</div>'+
+    '<div class="gc-note">expenses paid out of the register, against sales</div></div>';
+  el.innerHTML='<div class="gc-meaning">'+cards+'</div>';
 }
 function renderKpis(){
   var el=document.getElementById('gcToday'); if(!el) return;
@@ -2282,7 +2428,7 @@ function initDrill(){
 }
 function renderAll(){
   CUR=computePeriod(DATA,period);
-  renderKpis(); renderShiftDetail(); renderCompare(); renderBestWorst();
+  renderMeaning(); renderKpis(); renderShiftDetail(); renderCompare(); renderBestWorst();
   renderSafeAndPayouts(); renderCharts(); renderHeat();
   var st=document.getElementById('gcStatus');
   if(st&&DATA.generatedAt){
@@ -2379,7 +2525,7 @@ if(typeof document!=='undefined'&&document.getElementById('genieCharts')){
 }
 if(typeof module!=='undefined'&&module.exports){
   module.exports={parseFeed:parseFeed,parsePayees:parsePayees,mergePayees:mergePayees,samePerson:samePerson,
-    computePeriod:computePeriod,current15:current15,safeMath:safeMath,ebtEntries:ebtEntries,ebtSave:ebtSave,aggOf:aggOf,latestShiftRec:latestShiftRec,
+    computePeriod:computePeriod,current15:current15,baselinePeriods:baselinePeriods,renderMeaning:renderMeaning,safeMath:safeMath,ebtEntries:ebtEntries,ebtSave:ebtSave,aggOf:aggOf,latestShiftRec:latestShiftRec,
     barChart:barChart,stackedChart:stackedChart,hbarChart:hbarChart,donutChart:donutChart,lineChart:lineChart,pieChart:pieChart,CHART_DEFS:CHART_DEFS,MARGIN_SHARE:MARGIN_SHARE,
     _setState:function(data,key){DATA=data;period=key||'today';CUR=computePeriod(DATA,period);return CUR;}};
 }
