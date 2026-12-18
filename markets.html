@@ -69,6 +69,11 @@ if(!s||!s.email){window.location.href='login.html';}})();
 <div class="mean">When market-moving news hits, the move often builds as it spreads. This panel scores each headline by event type (CEO exit, earnings beat/miss, Fed, inflation, tariffs, war…) against historical patterns: likely UP or DOWN, probability, who it affects, and why. <b>An estimate, not a guarantee</b> — if the news was already expected, markets can do the opposite.</div>
 <div class="grid" id="impact" style="margin-top:10px"></div>
 
+
+<h2>FED · Federal Reserve <span class="badge delayed">OFFICIAL RELEASES</span></h2>
+<div class="mean">The Fed sets US interest rates — the single biggest driver of the whole stock market. Official headlines, speeches, the current rate, next decision, and how the market actually reacted last time.</div>
+<div id="fedPanel" style="margin-top:10px"><div class="card">Loading Fed data…</div></div>
+
 <h2>Fear &amp; Greed gauge</h2><div class="mean" id="fgNote"></div>
 <div class="grid" style="margin-top:10px"><div class="card" style="flex:1 1 340px;text-align:center" id="gauge"></div>
 <div class="card" style="flex:3 1 620px"><h3>The 7 ingredients</h3><div class="mean">Modelled on CNN's Fear &amp; Greed components, built from free data. Each scores 0 (extreme fear) to 100 (extreme greed). Click one for its chart.</div><div id="fgComps"></div></div></div>
@@ -177,6 +182,56 @@ function gaugeSVG(v){
  <text x="150" y="132" text-anchor="middle" font-size="52" font-weight="800" fill="${col}">${v}</text>
  <text x="34" y="168" font-size="13" fill="#4a5d7a">Extreme fear</text><text x="212" y="168" font-size="13" fill="#4a5d7a">Extreme greed</text></svg>`;
 }
+
+function fedCountdown(next){
+ if(!next)return '';
+ const dec=new Date(next[1]+'T19:00:00Z'); // 2pm ET announcement approx (19:00 UTC winter / 18:00 summer)
+ const now=new Date(), ms=dec-now;
+ if(ms<0)return 'decision due';
+ const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000);
+ return 'in '+d+' days '+h+' hours';
+}
+function renderFed(){
+ const f=D.fed, el=$('fedPanel'); if(!el)return;
+ if(!f){el.innerHTML='<div class="card">Fed data unavailable right now — will retry on the next refresh.</div>';return}
+ const dec=f.decision||{}, rate=f.rate, nxt=f.nextMeeting, last=f.lastMeeting;
+ const fmtDate=s=>s?new Date(s+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'—';
+ const imp=(D.news||[]).filter(n=>n.impact&&/fed|rate|powell/i.test(n.title+' '+(n.impact.event||'')));
+ let h='<div class="grid">';
+ h+='<div class="card" style="flex:1 1 300px"><h3>Federal funds target rate</h3><div class="big">'+(rate?rate.label:'—')+'</div>'
+   +'<div class="sub">Set by the FOMC. Banks\' overnight rate; it flows into mortgages, loans and stock valuations.</div>'
+   +(dec.summary?'<p style="margin:8px 0"><b>Last decision ('+fmtDate(dec.date)+'):</b> '+dec.summary+'</p>':'')
+   +(dec.detail?'<p class="mean">Statement said: “'+dec.detail+'…”</p>':'')
+   +(dec.link?'<p class="sub"><a href="'+dec.link+'" target="_blank" rel="noopener">Read the official FOMC statement</a> · released '+dec.time+'</p>':'')
+   +'</div>';
+ h+='<div class="card" style="flex:1 1 300px"><h3>Next FOMC meeting</h3><div class="big" style="font-size:24px">'+(nxt?fmtDate(nxt[0])+' – '+fmtDate(nxt[1]):'—')+'</div>'
+   +'<div class="sub">Decision announced 2:00pm ET on the second day, Powell press conference 2:30pm ET.</div>'
+   +'<p style="margin:8px 0"><b>Countdown:</b> <span id="fedCount">'+fedCountdown(nxt)+'</span></p>'
+   +(last?'<div class="sub">Previous meeting: '+fmtDate(last[0])+' – '+fmtDate(last[1])+'</div>':'')
+   +'<p class="mean">'+f.meaning+'</p></div>';
+ const r=f.reaction;
+ if(r&&r.rows&&r.rows.length){
+  const cell=v=>v==null?'—':'<span class="'+cls(v)+'"><b>'+(v>=0?'+':'')+fmt(v)+'</b></span>';
+  h+='<div class="card" style="flex:2 1 520px"><h3>How the market reacted to the last decision ('+fmtDate(r.decisionDate)+')</h3>'
+   +'<table><tr><th></th><th>Decision day</th><th>1 week after</th><th>Since decision</th></tr>'
+   +r.rows.map(x=>'<tr><td>'+x.label+(x.unit==='pts'?' (pts)':' %')+'</td><td>'+cell(x.decisionDay)+'</td><td>'+cell(x.weekAfter)+'</td><td>'+cell(x.since)+'</td></tr>').join('')
+   +'</table><p style="margin:10px 0"><b>Verdict:</b> '+r.verdict+'</p><p class="sub">'+r.note+'</p></div>';
+ }
+ h+='</div><div class="grid" style="margin-top:12px">';
+ const list=(items,empty)=>items&&items.length?'<ul class="news">'+items.map(n=>'<li><a href="'+n.link+'" target="_blank" rel="noopener">'+n.title+'</a><div class="sub">'+(n.source||'')+' · '+n.time+'</div>'+(n.desc?'<div class="mean">'+n.desc+'</div>':'')+'</li>').join('')+'</ul>':'<div class="muted">'+empty+'</div>';
+ h+='<div class="card" style="flex:2 1 520px"><h3>Latest Fed headlines (official)</h3>'+list(f.headlines,'No Fed releases in the current feed.')+'</div>';
+ h+='<div class="card" style="flex:1 1 340px"><h3>Powell &amp; Fed speeches</h3>'
+   +(f.powell&&f.powell.length?'<div class="sub" style="margin-bottom:6px"><b>Chair Powell:</b></div>'+list(f.powell,''):'<div class="mean">No recent Powell speech in the feed — latest Fed officials below.</div>')
+   +list((f.speeches||[]).filter(s=>!(f.powell||[]).includes(s)).slice(0,5),'No speeches in the current feed.')
+   +'<p class="mean">Speeches hint at future rate moves. “Hawkish” (worried about inflation) usually pressures stocks; “dovish” (open to cuts) usually lifts them.</p></div>';
+ if(f.fedNews&&f.fedNews.length){
+  h+='<div class="card" style="flex:1 1 340px"><h3>Fed in the market news</h3>'+list(f.fedNews,'')
+   +(imp.length?'<p class="mean">Impact model on the top Fed story: <b>'+imp[0].impact.direction+' '+Math.max(imp[0].impact.upProb,imp[0].impact.downProb)+'%</b> — '+imp[0].impact.reason+'</p>':'')
+   +'</div>';
+ }
+ h+='</div><p class="sub" style="margin-top:8px">Source: '+f.source+' Timestamps as published (GMT).</p>';
+ el.innerHTML=h;
+}
 function signals(){
  const g=s=>findInst(s), out=[];
  const es=g('ES=F'),oil=g('CL=F'),xle=g('XLE'),tnx=g('^TNX'),xlk=g('XLK'),dxy=g('DX-Y.NYB'),gold=g('GC=F'),vix=g('^VIX'),hyg=g('HYG'),spy=g('SPY'),btc=g('BTC-USD');
@@ -215,6 +270,7 @@ function render(){
    <div class="bar"><i style="width:${c.score||0}%;background:${c.score<45?'#ff5c5c':c.score<55?'#ffb020':'#2fbf71'}"></i></div>
    <div class="mean">${c.meaning}</div></div>`).join('');
  $('signals').innerHTML=signals();
+ renderFed();
  const imp=D.news.filter(n=>n.impact).slice(0,8);
  $('impact').innerHTML=imp.length?imp.map(n=>{const i=n.impact;const col=i.direction==='UP'?'#2fbf71':i.direction==='DOWN'?'#ff5c5c':'#ffb020';
   return `<div class="card" style="flex:1 1 380px"><span class="badge" style="background:${col};color:#fff">${i.direction} · ${i.direction==='DOWN'?i.downProb:i.upProb}%</span> <span class="pill">${i.event}</span>
@@ -262,6 +318,7 @@ function marketClock(){
  const lon=new Date(now.toLocaleString('en-US',{timeZone:'Europe/London'})).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
  const tok=new Date(now.toLocaleString('en-US',{timeZone:'Asia/Tokyo'})).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
  nextPoll=Math.max(0,nextPoll-1);
+ const fc=$('fedCount'); if(fc&&D&&D.fed)fc.textContent=fedCountdown(D.fed.nextMeeting);
  $('clockLine').textContent=status+' · New York '+etStr+' ET · London '+lon+' · Tokyo '+tok+' · prices refresh in '+nextPoll+'s (changed prices flash green/red)';
 }
 marketClock();setInterval(marketClock,1000);

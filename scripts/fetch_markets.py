@@ -229,6 +229,119 @@ def news():
         except Exception as e: print("news",src,e,file=sys.stderr)
     return score_news(items[:30])
 
+FOMC_FALLBACK=[("2026-01-27","2026-01-28"),("2026-03-17","2026-03-18"),("2026-04-28","2026-04-29"),("2026-06-16","2026-06-17"),("2026-07-27","2026-07-28"),("2026-09-15","2026-09-16"),("2026-10-27","2026-10-28"),("2026-12-08","2026-12-09"),("2027-01-26","2027-01-27"),("2027-03-16","2027-03-17"),("2027-04-27","2027-04-28"),("2027-06-08","2027-06-09"),("2027-07-27","2027-07-28"),("2027-09-14","2027-09-15"),("2027-10-26","2027-10-27"),("2027-11-16","2027-11-17")]
+MONTHS={m:i+1 for i,m in enumerate(["January","February","March","April","May","June","July","August","September","October","November","December"])}
+def _rss_items(url):
+    root=ET.fromstring(fetch(url,timeout=25)); out=[]
+    for it in root.iter("item"):
+        out.append({"title":(it.findtext("title") or "").strip(),"link":(it.findtext("link") or "").strip(),
+                    "time":(it.findtext("pubDate") or "").strip(),
+                    "desc":re.sub("<[^>]+>","",(it.findtext("description") or "")).strip()[:260]})
+    return out
+def _frac(s):
+    s=s.strip(); parts=s.split("-")
+    if len(parts)==2 and "/" in parts[1]:
+        n,d=parts[1].split("/"); return int(parts[0])+int(n)/int(d)
+    if "/" in s:
+        n,d=s.split("/"); return int(n)/int(d)
+    return float(s)
+def _fomc_schedule():
+    try:
+        h=fetch("https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",timeout=25).decode("utf-8","ignore")
+        h=re.sub(r"<[^>]+>"," ",h); h=re.sub(r"\s+"," ",h); meetings=[]
+        for year in (2026,2027,2028):
+            i=h.find(f"{year} FOMC Meetings")
+            if i<0: continue
+            seg=h[i:i+1100].split("Note:")[0].split("Back to Top")[0]
+            for mon,d1,d2 in re.findall(r"(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})-(\d{1,2})",seg):
+                meetings.append((f"{year}-{MONTHS[mon]:02d}-{int(d1):02d}",f"{year}-{MONTHS[mon]:02d}-{int(d2):02d}"))
+        meetings=sorted(set(meetings))
+        if len(meetings)>=8: return meetings
+    except Exception as e: print("fomc calendar failed",e,file=sys.stderr)
+    return FOMC_FALLBACK
+def _reaction(inst,decision_date):
+    """Market move around the last FOMC decision, from daily closes."""
+    if not decision_date: return None
+    dec=datetime.fromisoformat(decision_date).replace(tzinfo=timezone.utc).timestamp()
+    rows=[]
+    for sym,label in [("^GSPC","S&P 500"),("^IXIC","Nasdaq"),("^DJI","Dow"),("^VIX","VIX (fear index)"),("^TNX","10Y yield"),("DX-Y.NYB","US dollar"),("GC=F","Gold")]:
+        m=inst.get(sym); hist=(m or {}).get("history") or []
+        if len(hist)<3: continue
+        idx=None
+        for i,(t,c) in enumerate(hist):
+            if t<=dec+86400: idx=i
+        if idx is None or idx<1: continue
+        prior=hist[idx-1][1]; dec_close=hist[idx][1]
+        week_close=hist[idx+5][1] if idx+5<len(hist) else None
+        latest=m.get("price") or hist[-1][1]
+        if sym=="^TNX":  # yield: show percentage-point change, not %
+            f=lambda a: None if a is None else round(a-prior,3)
+            rows.append({"label":label,"unit":"pts","decisionDay":f(dec_close),"weekAfter":f(week_close),"since":f(latest)})
+        else:
+            rows.append({"label":label,"unit":"%","decisionDay":pct(dec_close,prior),
+                         "weekAfter":pct(week_close,prior) if week_close else None,"since":pct(latest,prior)})
+    if not rows: return None
+    sp=next((r for r in rows if r["label"]=="S&P 500"),None)
+    vix=next((r for r in rows if r["label"].startswith("VIX")),None)
+    y10=next((r for r in rows if r["label"]=="10Y yield"),None)
+    verdict="Market reaction is mixed so far."
+    if sp and sp["since"] is not None:
+        s=sp["since"]
+        if s>=1: verdict=f"The market has taken the decision well: the S&P 500 is {s:+.1f}% since the day before the decision"
+        elif s<=-1: verdict=f"The market disliked the decision: the S&P 500 is {s:+.1f}% since the day before the decision"
+        else: verdict=f"The market has mostly shrugged: the S&P 500 is {s:+.1f}% since the day before the decision (the move was probably already expected and priced in)"
+        if vix and vix["since"] is not None:
+            verdict+=f", and the VIX fear gauge is {vix['since']:+.0f}% ({'calmer' if vix['since']<0 else 'more nervous'} than before the decision)"
+        if y10 and y10["since"] is not None:
+            verdict+=f". The 10-year yield moved {y10['since']:+.2f} pts — {'higher yields pressure stock valuations, especially tech' if y10['since']>0.05 else 'lower yields support stock valuations' if y10['since']<-0.05 else 'little change in borrowing-cost pressure'}"
+        verdict+="."
+    return {"decisionDate":decision_date,"rows":rows,"verdict":verdict,
+            "note":"Decision day = decision-day close vs the close the day before. 1 week after = 5 trading days later vs the day before the decision. Since = latest price vs the day before the decision. Daily closes (Yahoo), so intraday swings on the day are not shown."}
+def fed_data(inst,news_items):
+    today=datetime.now(timezone.utc).date().isoformat()
+    meetings=_fomc_schedule()
+    past=[m for m in meetings if m[1]<=today]; future=[m for m in meetings if m[1]>today]
+    last_meeting=past[-1] if past else None; next_meeting=future[0] if future else None
+    headlines=[]; speeches=[]; statement=None; rate=None; decision=None
+    try:
+        for it in _rss_items("https://www.federalreserve.gov/feeds/press_all.xml")[:10]:
+            headlines.append({**it,"source":"Federal Reserve"})
+    except Exception as e: print("fed press rss failed",e,file=sys.stderr)
+    try:
+        for it in _rss_items("https://www.federalreserve.gov/feeds/speeches.xml")[:10]:
+            speeches.append({**it,"source":"Federal Reserve speech"})
+    except Exception as e: print("fed speeches rss failed",e,file=sys.stderr)
+    try:
+        for it in _rss_items("https://www.federalreserve.gov/feeds/press_monetary.xml"):
+            if "FOMC statement" in it["title"]:
+                statement=it; break
+        if statement:
+            h=fetch(statement["link"],timeout=25).decode("utf-8","ignore")
+            h=re.sub(r"<script.*?</script>","",h,flags=re.S); h=re.sub(r"<[^>]+>"," ",h)
+            import html as _html; h=_html.unescape(re.sub(r"\s+"," ",h))
+            m=re.search(r"decided to (raise|lower|maintain)[^.]*?target range for the federal funds rate(?: by ([0-9/\-]+) percentage point)? to ([0-9/\-\.]+) to ([0-9/\-\.]+) percent",h)
+            if m:
+                verb,amt,lo,hi=m.group(1),m.group(2),_frac(m.group(3)),_frac(m.group(4))
+                rate={"low":lo,"high":hi,"label":f"{lo:g}–{hi:g}%"}
+                move={"raise":"raised rates","lower":"cut rates","maintain":"held rates steady"}[verb]
+                decision={"date":last_meeting[1] if last_meeting else None,"action":move,
+                          "amount":(f"{_frac(amt)*100:g} basis points" if amt else None),
+                          "summary":f"The Fed {move}"+(f" by {_frac(amt)*100:g} basis points" if amt else "")+f", setting the federal funds target range to {lo:g}–{hi:g}%.",
+                          "link":statement["link"],"time":statement["time"]}
+            # a couple of plain sentences from the statement body
+            i=h.find("Economic activity")
+            if decision and i>0: decision["detail"]=h[i:i+420].strip()
+    except Exception as e: print("fed statement failed",e,file=sys.stderr)
+    fed_news=[n for n in news_items if re.search(r"\bfed\b|federal reserve|powell|fomc|rate (cut|hike|decision)",(n["title"]+" "+n.get("desc","")).lower())][:6]
+    powell=[s for s in speeches if "powell" in s["title"].lower()][:3]
+    return {"rate":rate,"decision":decision,
+            "lastMeeting":last_meeting,"nextMeeting":next_meeting,
+            "headlines":headlines[:8],"speeches":speeches[:6],"powell":powell,"fedNews":fed_news,
+            "reaction":_reaction(inst,decision["date"] if decision else (last_meeting[1] if last_meeting else None)),
+            "meaning":"The Federal Reserve sets US interest rates. Rate cuts make borrowing cheaper and usually lift stocks (tech/growth most); rate hikes do the opposite. What matters most is surprise vs what markets already expected — a widely expected move often barely moves prices, while a surprise in the statement or Powell's press conference can swing the whole market within minutes.",
+            "source":"federalreserve.gov press releases & speeches RSS; FOMC calendar; statement text. Reaction from Yahoo daily closes."}
+
+
 def main():
     old={}
     if os.path.exists(OUT):
@@ -253,6 +366,9 @@ def main():
     except Exception as e:
         print("fear failed",e,file=sys.stderr); fear=old.get("fearGreed",{"gauge":None,"label":"Unavailable","components":[]})
     nw=news() or old.get("news",[])
+    try: fed=fed_data(inst,nw)
+    except Exception as e:
+        print("fed failed",e,file=sys.stderr); fed=old.get("fed")
     # breadth snapshot from ad data is inside fear components; movers from stocks group
     stocks=[s for s in groups["stocks"] if s.get("day") is not None]
     movers={"gainers":sorted(stocks,key=lambda s:-s["day"])[:6],
@@ -260,7 +376,7 @@ def main():
             "active":sorted(stocks,key=lambda s:-(s.get("volume") or 0))[:6]}
     data={"updated":datetime.now(timezone.utc).isoformat(),
           "note":"Prices from Yahoo Finance chart API (free, may be delayed ~15 min for some exchanges; futures near-live). Breadth/put-call from thetrading.tools. News CNBC/MarketWatch RSS.",
-          "groups":groups,"fearGreed":fear,"news":nw,"movers":movers,"errors":errors}
+          "groups":groups,"fearGreed":fear,"news":nw,"fed":fed,"movers":movers,"errors":errors}
     with open(OUT,"w") as f: json.dump(data,f)
     print("wrote",OUT,"errors",len(errors),"gauge",fear.get("gauge"),"news",len(nw))
 
