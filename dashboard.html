@@ -1171,6 +1171,35 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .gc-mrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .gc-mup{color:#0b6b5d}.gc-mdown{color:#b3261e}
 
+/* compact-but-comfortable pass Dec 17, 2026 (owner-marked screenshot):
+   remove genuinely wasted space only — cards size to their content,
+   EBT entry is one row, department rows sit close to their figures. */
+.gc-grid,.gc-kpis,.gc-meaning{align-items:start;gap:14px;margin-bottom:14px}
+.gc-card{padding:18px 20px}
+.gc-kpi{padding:16px 18px}
+.gc-section{margin:22px 0 12px}
+.gc-empty{padding:8px 4px}
+.gc-payee{padding:7px 0}
+.gc-mrows{display:grid;grid-template-columns:1fr 1fr;gap:2px 28px;margin-top:6px}
+@media(max-width:900px){.gc-mrows{grid-template-columns:1fr}}
+.gc-mrow{gap:10px;padding:6px 0;font-size:15px}
+.gc-mrow b{text-align:right}
+.gc-ebt{margin-top:14px;padding-top:12px}
+.gc-ebt .gc-cap{margin-bottom:0}
+.gc-ebt-onerow{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:10px}
+.gc-ebt-onerow label,.gc-ebt-slab{font-weight:800;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.gc-ebt-onerow input{font:inherit;font-size:16.5px;padding:9px 11px;border:1.5px solid #c3cfda;border-radius:11px;background:#fbfcfd;color:var(--text)}
+.gc-ebt-shift{display:flex;flex-direction:column;gap:5px}
+.gc-ebt-inrow{display:flex;gap:7px;align-items:center}
+.gc-ebt-inrow input{width:104px}
+.gc-ebt-inrow .gc-seeall{margin-top:0;padding:9px 15px;font-size:14.5px}
+.gc-ebt-status{margin:10px 0 0;font-size:14px;color:var(--muted);line-height:1.55}
+.gc-ebt-days{margin-top:10px}
+.gc-ebt-day{flex-direction:row;align-items:center;gap:7px;padding:7px 12px;font-size:13.5px}
+.gc-ebt-day span{font-size:12px}
+.gc-pay15{margin-top:14px;border-top:1.5px dashed var(--line);padding-top:12px}
+.gc-pay15 h4{margin:0 0 4px;font-size:16px}
+
 </style>
 <script>
 /* GENIE charts Dec 17, 2026 — front-screen store dashboard (period views + pay-outs drill-down).
@@ -1696,7 +1725,7 @@ function renderMeaning(){
     var pct=100*(a.total-normal)/normal,up=pct>=0;
     cards+='<div class="gc-kpi '+(up?'teal':'')+'"><div class="gc-lab">Sales '+esc(base.label)+'</div>'+
       '<div class="gc-big '+(up?'gc-mup':'gc-mdown')+'">'+(up?'▲ ':'▼ ')+pct1(Math.abs(pct))+'%</div>'+
-      '<div class="gc-note">normal is '+usd(normal)+' · average of '+esc(base.unit)+' in the reports</div></div>';
+      '<div class="gc-note">'+usd(a.total)+' so far · normal is '+usd(normal)+' · average of '+esc(base.unit)+' in the reports</div></div>';
   }else{
     cards+='<div class="gc-kpi"><div class="gc-lab">Sales vs normal</div><div class="gc-big">—</div>'+
       '<div class="gc-note">not enough earlier history in the reports yet</div></div>';
@@ -1712,8 +1741,8 @@ function renderMeaning(){
     });
     movers.sort(function(x,y){return Math.abs(y.diff)-Math.abs(x.diff);});
   }
-  var ups=movers.filter(function(m){return m.pct>0;}).slice(0,2);
-  var downs=movers.filter(function(m){return m.pct<0;}).slice(0,2);
+  var ups=movers.filter(function(m){return m.pct>0;}).slice(0,3);
+  var downs=movers.filter(function(m){return m.pct<0;}).slice(0,3);
   var mrow=function(m){
     var up=m.pct>=0;
     return '<div class="gc-mrow"><span>'+esc(m.name)+'</span><b class="'+(up?'gc-mup':'gc-mdown')+'">'+
@@ -1721,14 +1750,14 @@ function renderMeaning(){
   };
   cards+='<div class="gc-kpi teal gc-mdept"><div class="gc-lab">Departments moving vs their usual</div>'+
     (ups.length||downs.length
-      ? '<div style="margin-top:6px">'+ups.map(mrow).join('')+downs.map(mrow).join('')+'</div>'
+      ? '<div class="gc-mrows">'+ups.map(mrow).join('')+downs.map(mrow).join('')+'</div>'
       : '<div class="gc-note" style="margin-top:8px">No department history to compare yet.</div>')+
     '</div>';
   /* 3) inside sales per gallon */
   cards+='<div class="gc-kpi navy"><div class="gc-lab">Inside sales per gallon</div>'+
     '<div class="gc-big">'+(a.gallons>0?usd2(a.inside/a.gallons):'—')+'</div>'+
     '<div class="gc-note">'+(a.gallons>0
-      ? Math.round(a.gallons).toLocaleString('en-US')+' gallons sold · how well fuel customers buy inside'
+      ? Math.round(a.gallons).toLocaleString('en-US')+' gallons sold · gasoline averaged '+usd2(a.gas/a.gallons)+'/gal · how well fuel customers buy inside'
       : 'no gallons in the reports for this period')+'</div></div>';
   /* 4) transactions (and gallons) vs normal — same baseline as sales */
   var normalTxns=avg(function(p){return p.txns;}),normalGal=avg(function(p){return p.gallons;});
@@ -1744,7 +1773,7 @@ function renderMeaning(){
   /* 5) goods profit as % of inside sales (margin categories only) */
   cards+='<div class="gc-kpi teal"><div class="gc-lab">Goods profit % of inside sales</div>'+
     '<div class="gc-big">'+(a.inside>0?pct1(100*a.profit/a.inside)+'%':'—')+'</div>'+
-    '<div class="gc-note">from the margins you gave · unpriced categories never count</div></div>';
+    '<div class="gc-note">'+usd(a.profit)+' goods profit · from the margins you gave · unpriced categories never count</div></div>';
   /* 6) pay outs % over 15-day halves (pay cycle), whatever the period view.
      Card-fee % is not in the feed — not shown. */
   var c15=current15(DATA);
@@ -1759,7 +1788,7 @@ function renderMeaning(){
   var pctPrev15=prevAgg15.total>0?100*prevAgg15.payouts/prevAgg15.total:null;
   cards+='<div class="gc-kpi"><div class="gc-lab">Pay outs % of sales — 15-day pay cycle</div>'+
     '<div class="gc-big">'+(pct15!=null?pct1(pct15)+'%':'—')+'</div>'+
-    '<div class="gc-note">'+fmtDay(c15.from)+' to '+fmtDay(c15.to)+' (so far)'+
+    '<div class="gc-note">'+usd(c15.agg.payouts)+' paid out of '+usd(c15.agg.total)+' sales · '+fmtDay(c15.from)+' to '+fmtDay(c15.to)+' (so far)'+
     (pctPrev15!=null?' · previous 15 days ('+fmtDay(prevFrom)+' to '+fmtDay(prevTo)+') '+pct1(pctPrev15)+'%'+(prevDays15.length<prevCal15*0.8?' (partial in reports)':''):'')+
     '</div></div>';
   /* 7) created insight: weekend days vs weekday days across the reports */
@@ -1891,11 +1920,11 @@ function renderBestWorst(){
   }
   el.innerHTML=h?'<div class="gc-kpis" style="margin:0">'+h+'</div>':'';
 }
-function payeeRows(groups){
+function payeeRows(groups,drillKind){
   var h='';
   groups.forEach(function(g){
     var vars=g.variants.filter(function(v){return v!==g.name;});
-    h+='<div class="gc-payee clickable gc-hit" data-drill="payee:'+encodeURIComponent(g.name)+'" role="button" tabindex="0" title="Tap to see every payment">'+
+    h+='<div class="gc-payee clickable gc-hit" data-drill="'+(drillKind||'payee')+':'+encodeURIComponent(g.name)+'" role="button" tabindex="0" title="Tap to see every payment">'+
       '<span>'+esc(g.name)+
       (vars.length?' <span class="gc-var">(also written '+esc(vars.join(', '))+' — combined)</span>':'')+
       ' <span class="gc-var">›</span></span><b>'+usd2(g.amt)+'</b></div>';
@@ -1971,19 +2000,23 @@ function renderSafeAndPayouts(){
   }
   if(CUR.key!=='lastmonth'){
     safeHtml+='<div class="gc-ebt"><h4>EBT by shift</h4>'+
-      '<p class="gc-cap">EBT comes by shift: pick the day, enter each shift\'s EBT and submit — it comes off the safe total and that shift becomes exact cash. Saved on this device; edit any shift and submit again.</p>'+
-      '<div class="gc-ebt-row"><label>Day <input type="date" id="gcEbtDate" value="'+selDate+'"></label></div>'+
+      '<p class="gc-cap">Pick the day, enter each shift\'s EBT and submit — it comes off the safe total and that shift becomes exact cash. Saved on this device; edit and submit again anytime.</p>'+
+      '<div class="gc-ebt-onerow"><label>Day <input type="date" id="gcEbtDate" value="'+selDate+'"></label>'+
       [1,2,3].map(function(sh){
-        var e=sm.entries[selDate+':'+sh], rec=DATA.days[selDate]?DATA.days[selDate].shiftRecs[sh]:null;
-        return '<div class="gc-ebt-shiftrow"><span class="gc-ebt-shiftname">'+SHIFT_NAMES[sh]+'</span>'+
-          '<label>EBT $ <input type="number" id="gcEbtAmt'+sh+'" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+(e!=null?e:'')+'"></label>'+
+        var e=sm.entries[selDate+':'+sh];
+        return '<div class="gc-ebt-shift"><span class="gc-ebt-slab">'+SHIFT_SHORT[sh]+' shift EBT $</span>'+
+          '<span class="gc-ebt-inrow"><input type="number" id="gcEbtAmt'+sh+'" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="'+SHIFT_NAMES[sh]+' EBT" value="'+(e!=null?e:'')+'">'+
           '<button type="button" class="gc-seeall" data-ebt-submit="'+sh+'">Submit</button>'+
           (e!=null?'<button type="button" class="gc-seeall gc-ebt-clear" data-ebt-clear="'+sh+'">Clear</button>':'')+
-          '<span class="gc-cap gc-ebt-note">'+(e!=null
-            ?'EBT '+usd2(e)+' entered'+(rec&&rec.splitShifts?' — exact expected cash <b>'+usd2(rec.cashEBT-num(e)-rec.payouts)+'</b>':'')
-            :(rec&&rec.hasSales?'no EBT yet — still including EBT':'shift not in the reports yet'))+'</span></div>';
-      }).join('')+
-      '<p class="gc-cap" id="gcEbtMsg" style="margin:8px 0 0">'+esc(fmtDayLong(selDate))+'</p>';
+          '</span></div>';
+      }).join('')+'</div>'+
+      '<p class="gc-ebt-status">'+[1,2,3].map(function(sh){
+        var e=sm.entries[selDate+':'+sh], rec=DATA.days[selDate]?DATA.days[selDate].shiftRecs[sh]:null;
+        return '<b>'+SHIFT_SHORT[sh]+':</b> '+(e!=null
+          ?'EBT '+usd2(e)+' entered'+(rec&&rec.splitShifts?' — exact expected cash <b>'+usd2(rec.cashEBT-num(e)-rec.payouts)+'</b>':'')
+          :(rec&&rec.hasSales?'no EBT yet — still including EBT':'not in the reports yet'));
+      }).join(' &nbsp;·&nbsp; ')+'</p>'+
+      '<p class="gc-cap" id="gcEbtMsg" style="margin:6px 0 0">'+esc(fmtDayLong(selDate))+'</p>';
     var recent=sm.windowShifts.slice(-9).reverse();
     safeHtml+='<div class="gc-ebt-days">'+recent.map(function(w){
       var e=sm.entries[w.date+':'+w.shift];
@@ -2001,8 +2034,14 @@ function renderSafeAndPayouts(){
   if(CUR.payeeGroups.length>5) payHtml+='<p class="gc-cap" style="margin:8px 0 0">+ '+(CUR.payeeGroups.length-5)+' more people — tap below for every payment.</p>';
   if(CUR.agg.payouts>0)
     payHtml+='<button type="button" class="gc-seeall gc-hit" data-drill="payouts:all">See every payment — who, what, when</button>';
-  payHtml+='<p class="gc-cap" style="margin:14px 0 0">'+esc(c15.label)+': <b>'+usd2(c15.agg.payouts)+'</b> '+
-    '<button type="button" class="gc-seeall gc-hit" data-drill="payouts:15" style="margin-top:6px">See the 15-day payments</button></p>';
+  payHtml+='<div class="gc-pay15"><h4>'+esc(c15.label)+'</h4>'+
+    '<p class="gc-cap" style="margin:0 0 6px">Paid out so far: <b>'+usd2(c15.agg.payouts)+'</b>'+
+    (c15.agg.total>0?' · '+pct1(100*c15.agg.payouts/c15.agg.total)+'% of sales':'')+
+    ' · tap a name to see every payment.</p>'+
+    (c15.groups.length?payeeRows(c15.groups.slice(0,5),'payee15')
+      :'<p class="gc-empty">No pay outs in this 15-day period yet.</p>')+
+    (c15.groups.length>5?'<p class="gc-cap" style="margin:8px 0 0">+ '+(c15.groups.length-5)+' more people.</p>':'')+
+    '<button type="button" class="gc-seeall gc-hit" data-drill="payouts:15" style="margin-top:10px">See the 15-day payments</button></div>';
   payHtml+='</div>';
   el.innerHTML=safeHtml+payHtml;
   var dateIn=document.getElementById('gcEbtDate');
@@ -2462,6 +2501,7 @@ function initDrill(){
     if(kind==='day') dayDetail(key);
     else if(kind==='dept') deptDetail(key);
     else if(kind==='payee') payeeDetail(decodeURIComponent(key),CUR.payeeGroups,CUR.label);
+    else if(kind==='payee15'){var c15d=current15(DATA);payeeDetail(decodeURIComponent(key),c15d.groups,c15d.label);}
     else if(kind==='payouts'&&key==='all') payoutsDetail(CUR.payeeGroups,CUR.agg.payouts,CUR.label);
     else if(kind==='payouts'&&key==='15'){var c=current15(DATA);payoutsDetail(c.groups,c.agg.payouts,c.label);}
     else if(kind==='shift'){var p=key.split(':');shiftDrawer(p[0],+p[1]);}
