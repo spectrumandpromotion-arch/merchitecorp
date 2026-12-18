@@ -49,6 +49,7 @@ if(!s||!s.email){window.location.href='login.html';}})();
 <div class="sub" style="margin:8px 0"><span class="badge live">LIVE</span> TradingView embeds + Binance crypto websocket &nbsp; <span class="badge delayed">DELAYED</span> Yahoo-sourced panels (some exchanges ~15 min; futures near-live) &nbsp; <span class="badge eod">EOD</span> breadth / put-call (after close). Free feeds are not tick-by-tick real-time — labels show exactly what each panel is.</div>
 <div class="sub" id="updated">Loading market data…</div>
 <div id="clockLine">Market clock loading…</div>
+<div class="sub" id="pullLine">Self-pulling data: connecting…</div>
 <div class="sub" id="streamLine">Live price stream: connecting…</div>
 <div class="sub">Sources combined for live coverage: <b>TradingView</b> live widgets (ticker, chart, heatmaps, overview, forex, crypto, calendar, technical gauge) · <b>Binance</b> websocket (crypto, tick-by-tick) · <b>Yahoo Finance</b> streamer + polling (our panels) · <b>CNBC / MarketWatch / Seeking Alpha</b> news feeds · <b>thetrading.tools</b> breadth &amp; put/call (end of day). Each panel is badged LIVE / DELAYED / EOD for exactly what its feed is.</div>
 <div class="sub">Free data, may be delayed. Not financial advice. Every section has a plain-English “what this means” note. Click any card/chart to expand it; click outside to go back.</div>
@@ -259,7 +260,7 @@ function flashPrices(){
  });
 }
 function render(){
- $('updated').textContent='Last updated '+new Date(D.updated).toLocaleString()+' · page polls every 60 seconds · summary data refreshes about every 15 minutes; LIVE panels tick every second (free-feed delay labelled per panel)';
+ $('updated').textContent='Last updated '+new Date(D.updated).toLocaleString()+' (saved snapshot: initial paint + end-of-day breadth) · prices/news pull live in your browser every 30s / 5 min; LIVE panels tick every second';
  $('foot').textContent=D.note+' Buyers/sellers is an up-volume proxy (real order flow is paid). Fear & Greed is our gauge from free components, not CNN official.';
  $('indices').innerHTML=D.groups.indices.map(x=>`<div class="card click" onclick="expandInst('${x.symbol}')"><h3>${x.name}</h3><div class="big" style="font-size:23px" data-sym="${x.symbol}" data-price="${x.price}">${fmt(x.price)}</div><div class="${cls(x.day)}"><b>${pc(x.day)}</b> today</div><div class="sub">Week ${pc(x.week)} · Month ${pc(x.month)}</div></div>`).join('');
  $('news').innerHTML=D.news.slice(0,12).map(n=>`<li><a href="${n.link}" target="_blank" rel="noopener">${n.title}</a><div class="sub">${n.source} · ${n.time}</div>${n.desc?`<div class="mean">${n.desc}</div>`:''}</li>`).join('')||'<li>News unavailable right now.</li>';
@@ -298,8 +299,8 @@ function render(){
 }
 document.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{period=b.dataset.p;document.querySelectorAll('button[data-p]').forEach(x=>x.classList.toggle('on',x===b));render()});
 async function load(){try{const r=await fetch('markets-data.json?t='+Date.now());D=await r.json();render()}catch(e){$('updated').textContent='Data unavailable right now — will retry automatically.'}}
-let nextPoll=15;
-load();setInterval(()=>{nextPoll=15;load()},15*1000);
+let nextPoll=300;
+load();setInterval(()=>{nextPoll=300;load()},300*1000);
 function marketClock(){
  const now=new Date();
  const et=new Date(now.toLocaleString('en-US',{timeZone:'America/New_York'}));
@@ -319,9 +320,137 @@ function marketClock(){
  const tok=new Date(now.toLocaleString('en-US',{timeZone:'Asia/Tokyo'})).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
  nextPoll=Math.max(0,nextPoll-1);
  const fc=$('fedCount'); if(fc&&D&&D.fed)fc.textContent=fedCountdown(D.fed.nextMeeting);
- $('clockLine').textContent=status+' · New York '+etStr+' ET · London '+lon+' · Tokyo '+tok+' · prices refresh in '+nextPoll+'s (changed prices flash green/red)';
+ $('clockLine').textContent=status+' · New York '+etStr+' ET · London '+lon+' · Tokyo '+tok+' · live prices pull every 30s, news every 5 min (changed prices flash green/red)';
 }
 marketClock();setInterval(marketClock,1000);
+
+// ===== Client-side live pulling: page fetches sources directly, no Muse publishing needed =====
+// Prices: TradingView scanner API (CORS-enabled, real-time for many symbols) every 30s.
+// News: CNBC / MarketWatch / Bloomberg / Investing.com / Federal Reserve RSS via rss2json
+// (CORS-enabled) every 5 min, allorigins raw-XML fallback. Reuters discontinued public RSS.
+// markets-data.json = initial paint + fallback + end-of-day breadth/Fear&Greed/Fed-reaction only.
+const TV_MAP={"^GSPC": "SP:SPX", "^IXIC": "NASDAQ:IXIC", "^DJI": "DJ:DJI", "^RUT": "TVC:RUT", "^VIX": "TVC:VIX", "ES=F": "CME_MINI:ES1!", "NQ=F": "CME_MINI:NQ1!", "YM=F": "CBOT_MINI:YM1!", "RTY=F": "CME_MINI:RTY1!", "CL=F": "NYMEX:CL1!", "GC=F": "COMEX:GC1!", "SI=F": "COMEX:SI1!", "NG=F": "NYMEX:NG1!", "ZN=F": "CBOT:ZN1!", "DX-Y.NYB": "TVC:DXY", "EURUSD=X": "FX:EURUSD", "USDJPY=X": "FX:USDJPY", "BTC-USD": "BITSTAMP:BTCUSD", "ETH-USD": "BITSTAMP:ETHUSD", "^TNX": "TVC:US10Y", "^FVX": "TVC:US05Y", "^TYX": "TVC:US30Y", "^IRX": "TVC:US03MY", "^FTSE": "TVC:UKX", "^GDAXI": "XETR:DAX", "^FCHI": "EURONEXT:PX1", "^N225": "TVC:NI225", "^HSI": "HSI:HSI", "000001.SS": "SSE:000001", "^BSESN": "BSE:SENSEX", "^STOXX50E": "TVC:SX5E", "GBPUSD=X": "FX:GBPUSD", "BZ=F": "ICEEUR:BRN1!", "HG=F": "COMEX:HG1!", "2YY=F": "TVC:US02Y", "AUDUSD=X": "FX:AUDUSD", "USDCAD=X": "FX:USDCAD", "QQQ": "NASDAQ:QQQ", "TLT": "NASDAQ:TLT", "ARKK": "CBOE:ARKK", "BRK-B": "NYSE:BRK.B", "XLK": "AMEX:XLK", "XLF": "AMEX:XLF", "XLE": "AMEX:XLE", "XLV": "AMEX:XLV", "XLY": "AMEX:XLY", "XLP": "AMEX:XLP", "XLI": "AMEX:XLI", "XLB": "AMEX:XLB", "XLU": "AMEX:XLU", "XLRE": "AMEX:XLRE", "XLC": "AMEX:XLC", "SPY": "AMEX:SPY", "DIA": "AMEX:DIA", "IWM": "AMEX:IWM", "GLD": "AMEX:GLD", "SLV": "AMEX:SLV", "USO": "AMEX:USO", "HYG": "AMEX:HYG", "LQD": "AMEX:LQD", "RSP": "AMEX:RSP", "AAPL": "NASDAQ:AAPL", "MSFT": "NASDAQ:MSFT", "NVDA": "NASDAQ:NVDA", "AMZN": "NASDAQ:AMZN", "GOOGL": "NASDAQ:GOOGL", "META": "NASDAQ:META", "AVGO": "NASDAQ:AVGO", "NFLX": "NASDAQ:NFLX", "AMD": "NASDAQ:AMD", "TSLA": "NASDAQ:TSLA", "COST": "NASDAQ:COST", "PEP": "NASDAQ:PEP", "JPM": "NYSE:JPM", "LLY": "NYSE:LLY", "V": "NYSE:V", "MA": "NYSE:MA", "UNH": "NYSE:UNH", "XOM": "NYSE:XOM", "HD": "NYSE:HD", "PG": "NYSE:PG", "JNJ": "NYSE:JNJ", "ABBV": "NYSE:ABBV", "BAC": "NYSE:BAC", "CRM": "NYSE:CRM", "WMT": "NYSE:WMT", "ORCL": "NYSE:ORCL", "CVX": "NYSE:CVX", "KO": "NYSE:KO", "MRK": "NYSE:MRK"};
+const TV_REV={}; Object.entries(TV_MAP).forEach(([k,v])=>TV_REV[v]=k);
+let pullStatus={prices:'connecting…',news:'connecting…'};
+function setPullLine(){
+ const el=$('pullLine'); if(!el)return;
+ el.innerHTML='<span class="badge live">SELF-PULLING</span> Prices: '+pullStatus.prices+' · News: '+pullStatus.news
+  +' · TradingView widgets + Binance stream direct · saved snapshot only for end-of-day breadth / Fear &amp; Greed / Fed reaction.';
+}
+async function pullPrices(){
+ if(!D)return;
+ try{
+  const tickers=Object.values(TV_MAP);
+  const r=await fetch('https://scanner.tradingview.com/global/scan',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({symbols:{tickers},columns:['close','change','volume','average_volume_10d_calc','RSI','SMA50','SMA200','price_52_week_high','price_52_week_low','Perf.W','Perf.1M','Perf.3M']})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const d=await r.json(); let n=0;
+  (d.data||[]).forEach(row=>{
+   const sym=TV_REV[row.s]; if(!sym)return; const x=findInst(sym); if(!x)return;
+   const [close,change,volume,avgVol,rsi,sma50,sma200,hi,lo,pw,pm,pq]=row.d;
+   if(close==null)return;
+   x.price=close; if(change!=null)x.day=change;
+   if(pw!=null)x.week=pw; if(pm!=null)x.month=pm; if(pq!=null)x.qtr=pq;
+   if(volume)x.volume=volume; if(avgVol){x.avgVolume=avgVol;x.volVsAvg=volume?volume/avgVol:x.volVsAvg}
+   if(rsi)x.rsi=rsi;
+   if(sma50)x.ma50dist=(close/sma50-1)*100; if(sma200)x.ma200dist=(close/sma200-1)*100;
+   if(hi){x.hi52=hi;x.fromHi52=(close/hi-1)*100} if(lo)x.lo52=lo;
+   x.unavailable=false; n++;
+  });
+  const stocks=(D.groups.stocks||[]).filter(s=>s.day!=null);
+  if(stocks.length)D.movers={gainers:[...stocks].sort((a,b)=>b.day-a.day).slice(0,6),
+    losers:[...stocks].sort((a,b)=>a.day-b.day).slice(0,6),
+    active:[...stocks].sort((a,b)=>(b.volume||0)-(a.volume||0)).slice(0,6)};
+  pullStatus.prices='TradingView scanner, '+n+' symbols, pulled '+new Date().toLocaleTimeString();
+  render();
+ }catch(e){
+  pullStatus.prices='TradingView scanner blocked ('+e.message+') — showing saved snapshot prices, retrying every 30s';
+ }
+ setPullLine();
+}
+const IMPACT_JS=[
+ [/resign|steps down|ousted|fired/,-1,72,'Leadership shock','A surprise CEO exit creates uncertainty; the stock often falls as news spreads.'],
+ [/earnings beat|beats (estimates|expectations)|tops estimates/,1,68,'Earnings beat','Beating profit expectations usually lifts the stock and its sector.'],
+ [/earnings miss|misses (estimates|expectations)|profit warning|warns on/, -1,70,'Earnings miss / warning','Missing expectations usually drops the stock and can drag peers down.'],
+ [/raises (guidance|outlook|forecast)|upbeat outlook/,1,66,'Guidance raised','Raising guidance signals stronger demand ahead; stocks typically rise.'],
+ [/cuts (guidance|outlook|forecast)|lowers (guidance|outlook)|weak outlook/,-1,68,'Guidance cut','Cutting guidance signals weaker demand ahead; stocks typically fall.'],
+ [/fed(eral reserve)? (cuts|cut) rates|rate cut|dovish/,1,64,'Fed easing','Lower rates make borrowing cheaper and stocks more attractive vs bonds.'],
+ [/fed(eral reserve)? (hikes|raises) rates|rate hike|hawkish|higher for longer/,-1,64,'Fed tightening','Higher rates raise borrowing costs; markets usually fall, tech most.'],
+ [/inflation (falls|cools|eases|slows)|cpi (falls|cools|below)/,1,62,'Inflation cooling','Cooler inflation raises hopes of rate cuts; stocks usually rise.'],
+ [/inflation (rises|jumps|hot|accelerates)|cpi (rises|above|hot)/,-1,64,'Inflation hot','Hot inflation delays rate cuts; stocks usually fall.'],
+ [/tariff|trade war|sanctions|export controls/,-1,63,'Tariffs / trade tension','Tariffs raise costs and hurt trade-exposed companies.'],
+ [/\bwar\b|invasion|missile strike|military attack/,-1,66,'Geopolitics','Conflict pushes investors to safety and stocks down.'],
+ [/ceasefire|peace deal/,1,64,'Geopolitics easing','Ceasefire/peace news usually lifts stocks and cuts oil/gold fear premium.'],
+ [/layoffs|job cuts|cuts jobs/,0,55,'Layoffs','Mixed: cost-cutting can lift margins, but may signal weak demand.'],
+ [/upgrade|price target raised/,1,58,'Analyst upgrade','Upgrades bring fresh buying; modest upward push.'],
+ [/downgrade|price target cut/, -1,58,'Analyst downgrade','Downgrades trigger selling; modest downward push.'],
+ [/fda approv|record (revenue|sales|profit)/,1,65,'Positive catalyst','Approvals/record results expand future revenue; stocks usually rise.'],
+ [/lawsuit|investigation|probe|recall|bankruptcy|default|fraud/,-1,66,'Legal / distress risk','Unknown costs ahead; stocks usually fall until size is known.'],
+ [/acquir|merger|takeover|buyout/,1,60,'M&A','Target usually jumps toward offer price; buyer often dips.'],
+ [/dividend (raise|increase|hike)|buyback/,1,60,'Cash return','Returning cash to shareholders; mild positive.'],
+ [/jobs report|payrolls|unemployment/,0,55,'Jobs data','Strong jobs = healthy economy but may delay rate cuts. Direction depends on surprise.']];
+function scoreImpactJS(n){
+ const text=(n.title+' '+(n.desc||'')).toLowerCase();
+ for(const [pat,dirn,prob,label,why] of IMPACT_JS){
+  if(pat.test(text))return {event:label,direction:dirn>0?'UP':dirn<0?'DOWN':'MIXED',
+   upProb:dirn>0?prob:dirn<0?100-prob:50,downProb:dirn<0?prob:dirn>0?100-prob:50,
+   affected:['Broad market / named sector'],reason:why,
+   note:'Rule-based estimate from headline type + historical patterns. Not a guarantee.'};
+ }
+ return null;
+}
+async function rssPull(url){
+ try{
+  const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url));
+  const d=await r.json();
+  if(d.status==='ok'&&d.items)return d.items.map(it=>({title:it.title,link:it.link,time:it.pubDate,
+    desc:(it.description||'').replace(/<[^>]+>/g,'').slice(0,220)}));
+  throw new Error('rss2json '+d.status);
+ }catch(e){
+  const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));
+  if(!r.ok)throw e;
+  const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
+  return [...xml.querySelectorAll('item')].map(it=>({title:it.querySelector('title')?.textContent||'',
+    link:it.querySelector('link')?.textContent||'',time:it.querySelector('pubDate')?.textContent||'',
+    desc:(it.querySelector('description')?.textContent||'').replace(/<[^>]+>/g,'').slice(0,220)}));
+ }
+}
+const NEWS_FEEDS=[['CNBC','https://www.cnbc.com/id/100003114/device/rss/rss.html'],
+ ['CNBC Markets','https://www.cnbc.com/id/20910258/device/rss/rss.html'],
+ ['MarketWatch','https://feeds.marketwatch.com/marketwatch/topstories/'],
+ ['Bloomberg','https://feeds.bloomberg.com/markets/news.rss'],
+ ['Investing.com','https://www.investing.com/rss/news_25.rss']];
+async function pullNews(){
+ if(!D)return;
+ const seen=new Set(),items=[];let ok=0;
+ for(const [src,url] of NEWS_FEEDS){
+  try{const got=await rssPull(url);ok++;
+   got.forEach(it=>{if(it.title&&!seen.has(it.title)){seen.add(it.title);items.push({...it,source:src})}});
+  }catch(e){}
+ }
+ try{
+  const [press,speeches]=await Promise.all([
+   rssPull('https://www.federalreserve.gov/feeds/press_all.xml'),
+   rssPull('https://www.federalreserve.gov/feeds/speeches.xml')]);
+  if(D.fed){
+   D.fed.headlines=press.slice(0,8).map(it=>({...it,source:'Federal Reserve'}));
+   D.fed.speeches=speeches.slice(0,6).map(it=>({...it,source:'Federal Reserve speech'}));
+   D.fed.powell=D.fed.speeches.filter(s=>/powell/i.test(s.title)).slice(0,3);
+  }
+ }catch(e){}
+ if(items.length){
+  items.sort((a,b)=>new Date(b.time)-new Date(a.time));
+  D.news=items.slice(0,30).map(n=>({...n,impact:scoreImpactJS(n)}));
+  if(D.fed)D.fed.fedNews=D.news.filter(n=>/\bfed\b|federal reserve|powell|fomc|rate (cut|hike|decision)/i.test(n.title+' '+(n.desc||''))).slice(0,6);
+  pullStatus.news=ok+'/'+NEWS_FEEDS.length+' channels (CNBC/MarketWatch/Bloomberg/Investing) + Federal Reserve, pulled '+new Date().toLocaleTimeString();
+  render();
+ }else{
+  pullStatus.news='RSS proxies blocked — showing saved snapshot headlines, retrying every 5 min';
+ }
+ setPullLine();
+}
+
 // TradingView official free embeds (real-time for many symbols)
 function tv(id,src,cfg){const s=document.createElement('script');s.src=src;s.async=true;s.innerHTML=JSON.stringify(cfg);$(id).appendChild(s)}
 tv('ticker','https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js',{symbols:[{proName:'FOREXCOM:SPXUSD',title:'S&P 500'},{proName:'FOREXCOM:NSXUSD',title:'Nasdaq'},{proName:'FOREXCOM:DJI',title:'Dow'},{proName:'TVC:VIX',title:'VIX'},{proName:'TVC:GOLD',title:'Gold'},{proName:'TVC:USOIL',title:'Oil'},{proName:'BITSTAMP:BTCUSD',title:'Bitcoin'},{proName:'FX:EURUSD',title:'EUR/USD'}],colorTheme:'light',isTransparent:true,displayMode:'adaptive',locale:'en'});
@@ -388,7 +517,7 @@ function startYahooStream(){
  }catch(e){setStream('<span class="badge delayed">POLLING</span> Live streamer unavailable — 15-second polling fallback active.')}
 }
 // start streamer once data (symbol list) is in; load() re-renders, streamer keeps ticking prices between polls
-const _load=load;load=async function(){await _load();startYahooStream()};
+const _load=load;let _pullStarted=false;function startPull(){if(!_pullStarted&&D){_pullStarted=true;pullPrices();pullNews();setInterval(pullPrices,30000);setInterval(pullNews,300000);}}load=async function(){await _load();startYahooStream();startPull();};if(D){startYahooStream();startPull();}else{const _pw=setInterval(()=>{if(D){clearInterval(_pw);startYahooStream();startPull();}},500);}
 // Binance live crypto websocket (keyless, real-time)
 try{const coins=['BTC','ETH','SOL','BNB','XRP','DOGE','ADA','LINK'];
 const ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+coins.map(c=>c.toLowerCase()+'usdt@miniTicker').join('/'));
