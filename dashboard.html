@@ -1246,6 +1246,46 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .gc-vsstats span{font-size:14.5px;color:var(--muted);white-space:nowrap}
 .gc-vsstats b{color:var(--text);font-variant-numeric:tabular-nums}
 
+/* calendar + chart-expand Dec 17, 2026 (owner) */
+.gc-grid>.gc-card{flex:1 1 340px}
+.gc-grid>.gc-card.span2{flex:2.1 1 640px}
+.gc-meaning>.gc-mdept{flex:2.6 1 560px;min-width:min(100%,520px)}
+.gc-mrows{grid-template-columns:1fr}
+@media(min-width:1550px){.gc-mrows{grid-template-columns:1fr 1fr}}
+.gc-mrow{flex-wrap:wrap}
+.gc-mrow b{white-space:normal}
+.gc-calwrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.gc-calwrap{grid-template-columns:1fr}}
+.gc-calhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.gc-calhead h4{margin:0;font-size:19px;flex:1;text-align:center}
+.gc-calnav{font:inherit;font-weight:800;font-size:17px;width:42px;height:42px;border-radius:12px;cursor:pointer;border:1.5px solid var(--line);background:#f7f9fb;color:var(--text)}
+.gc-calnav[disabled]{opacity:.35;cursor:default}
+.gc-calmode{display:flex;gap:6px}
+.gc-calmode button{font:inherit;font-weight:800;font-size:14px;padding:9px 16px;border-radius:99px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--muted)}
+.gc-calmode button[aria-pressed="true"]{background:#0c1b2e;color:#fff;border-color:#0c1b2e}
+.gc-calrange{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:0 0 12px}
+.gc-calrange label{font-weight:800;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.gc-calrange input{font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid #c3cfda;border-radius:11px;background:#fbfcfd;color:var(--text)}
+.gc-calrange .gc-seeall{margin-top:0}
+.gc-heat{gap:5px}
+.gc-cell{min-height:46px;padding:5px 7px;border-radius:9px}
+.gc-cell .gc-dnum{font-size:12.5px}
+.gc-cell .gc-dval{font-size:11.5px}
+.gc-cell.out{opacity:.42}
+.gc-cell.sel{outline:3px solid #0c1b2e;outline-offset:-1px}
+.gc-cell.inrange{box-shadow:inset 0 0 0 2px rgba(12,27,46,.45)}
+.gc-calover h4{margin:0 0 2px;font-size:19px}
+.gc-calover .gc-big{font-size:34px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.gc-calback{margin-top:12px}
+/* chart expand: click a chart card -> near full screen; click away/Esc returns */
+.gc-chartgrid .gc-card{cursor:zoom-in}
+.gc-chartgrid .gc-card.gc-expanded{position:fixed;inset:3vh 3vw;z-index:96;overflow-y:auto;cursor:default;box-shadow:0 30px 80px -20px rgba(12,27,46,.6)}
+.gc-expand-back{position:fixed;inset:0;background:rgba(12,27,46,.55);z-index:95}
+.gc-expand-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:11px;cursor:pointer;border:1.5px solid var(--line);background:#f7f9fb;font-size:17px;font-weight:800;color:var(--muted);z-index:2}
+.gc-chartgrid .gc-card{position:relative}
+.gc-expand-hint{position:absolute;top:14px;right:16px;color:var(--muted);font-size:15px;pointer-events:none}
+.gc-card.gc-expanded .gc-expand-hint{display:none}
+
 </style>
 <script>
 /* GENIE charts Dec 17, 2026 — front-screen store dashboard (period views + pay-outs drill-down).
@@ -2387,22 +2427,56 @@ function initSwitchers(){
     el.parentNode.insertBefore(sw,el);
   });
 }
+function calState(){
+  if(!window.__gcCal){
+    var latest=DATA.order[DATA.order.length-1];
+    window.__gcCal={mode:'month',month:latest.slice(0,7),from:addDays(latest,-6),to:latest,sel:latest,showRange:false};
+  }
+  return window.__gcCal;
+}
+function calOverview(days,title,sub){
+  var a=aggOf(days);
+  var h='<div class="gc-calover"><h4>'+esc(title)+'</h4><p class="gc-cap" style="margin:0 0 6px">'+esc(sub)+'</p>'+
+    '<div class="gc-big">'+usd2(a.total)+'</div><p class="gc-cap" style="margin:0 0 8px">Total sales'+
+    (days.length>1?' · '+days.length+' days in the reports · average day '+usd(a.total/days.length):'')+'</p>';
+  h+=detailRow('Inside store',usd2(a.inside));
+  h+=detailRow('Gasoline',usd2(a.gas)+(a.gallons>0?' · '+Math.round(a.gallons)+' gal':''));
+  if(a.splitShifts){
+    h+=detailRow('Cash + EBT',usd2(a.cashEBT));
+    h+=detailRow('Credit',usd2(a.credit));
+    h+=detailRow('Debit',usd2(a.debit));
+    h+=detailRow('Cards total',usd2(a.credit+a.debit));
+  }else h+=detailRow('Payment split','not in yet');
+  h+=detailRow('Goods profit (margin categories)',usd2(a.profit));
+  h+=detailRow('Pay outs',usd2(a.payouts));
+  h+=detailRow('Transactions',String(a.txns));
+  h+=detailRow('Voids / no-sales',a.voids+' / '+a.nosales);
+  if(days.length>1){
+    var best=days[0],quiet=days[0];
+    days.forEach(function(d){if(d.total>best.total)best=d;if(d.total<quiet.total)quiet=d;});
+    h+=detailRow('Busiest day',fmtDay(best.date)+' · '+usd(best.total));
+    h+=detailRow('Quietest day',fmtDay(quiet.date)+' · '+usd(quiet.total));
+  }
+  return h+'</div>';
+}
 function renderHeat(){
   var el=document.getElementById('gcHeat'); if(!el) return;
-  var start,end,cap;
-  if(CUR.key==='week'){
-    end=addDays(weekStart(CUR.latest),6); start=addDays(end,-41);
-    cap='Last six weeks. Greener and darker means a bigger day. Tap a day for its detail.';
-  }else{
-    var anchor=CUR.key==='lastmonth'?CUR.from:CUR.latest;
-    var ms=anchor.slice(0,8)+'01';
+  var st=calState();
+  var months=[]; DATA.order.forEach(function(ds){var m=ds.slice(0,7);if(months.indexOf(m)<0)months.push(m);});
+  if(months.indexOf(st.month)<0) st.month=months[months.length-1];
+  var capEl=document.getElementById('gcHeatCap');
+  if(capEl) capEl.textContent='Every day in the reports, month by month — greener and darker means a bigger day. Tap a date and its overview shows beside the calendar.';
+  var start,end,monthLabel='';
+  if(st.mode==='month'){
+    var ms=st.month+'-01';
     start=weekStart(ms); end=addDays(weekStart(monthEnd(ms)),6);
-    cap=MON[toDate(ms).getMonth()]+' '+toDate(ms).getFullYear()+' — greener and darker means a bigger day. Tap a day for its detail.';
+    monthLabel=['January','February','March','April','May','June','July','August','September','October','November','December'][toDate(ms).getMonth()]+' '+toDate(ms).getFullYear();
+  }else{
+    start=weekStart(st.from); end=addDays(weekStart(st.to),6);
+    monthLabel=fmtDay(st.from)+' to '+fmtDay(st.to);
   }
-  var capEl=document.getElementById('gcHeatCap'); if(capEl) capEl.textContent=cap;
   var nDays=Math.round((toDate(end)-toDate(start))/86400000)+1;
-  var vals=[];
-  DATA.order.forEach(function(ds){if(ds>=start&&ds<=end)vals.push(DATA.days[ds].total);});
+  var vals=[]; DATA.order.forEach(function(ds){vals.push(DATA.days[ds].total);});
   var max=vals.length?Math.max.apply(null,vals):0;
   function cellColor(v){
     if(!max) return '#eef3f6';
@@ -2412,31 +2486,75 @@ function renderHeat(){
     if(f<0.82) return '#7fd1bd';
     return '#0e8570';
   }
+  var mi=months.indexOf(st.month);
+  var head='<div class="gc-calhead">'+
+    (st.mode==='month'
+      ? '<button type="button" class="gc-calnav" data-calnav="-1" aria-label="Previous month"'+(mi<=0?' disabled':'')+'>‹</button>'+
+        '<h4>'+esc(monthLabel)+'</h4>'+
+        '<button type="button" class="gc-calnav" data-calnav="1" aria-label="Next month"'+(mi>=months.length-1?' disabled':'')+'>›</button>'
+      : '<h4>'+esc(monthLabel)+'</h4>')+
+    '<span class="gc-calmode"><button type="button" data-calmode="month" aria-pressed="'+(st.mode==='month')+'">Month</button>'+
+    '<button type="button" data-calmode="range" aria-pressed="'+(st.mode==='range')+'">Custom range</button></span></div>';
+  if(st.mode==='range'){
+    head+='<div class="gc-calrange"><label>From <input type="date" id="gcCalFrom" value="'+st.from+'" min="'+DATA.order[0]+'" max="'+DATA.order[DATA.order.length-1]+'"></label>'+
+      '<label>To <input type="date" id="gcCalTo" value="'+st.to+'" min="'+DATA.order[0]+'" max="'+DATA.order[DATA.order.length-1]+'"></label>'+
+      '<button type="button" class="gc-seeall" data-calshow="1">Show range</button></div>';
+  }
   var h='<div class="gc-heat">';
   ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function(n){h+='<div class="gc-dow">'+n+'</div>';});
   for(var i=0;i<nDays;i++){
     var ds=addDays(start,i), d=DATA.days[ds];
-    if(!d){ h+='<div class="gc-cell empty"><span class="gc-dnum">'+toDate(ds).getDate()+'</span><span class="gc-dval">—</span></div>'; continue; }
+    var out=st.mode==='month'&&ds.slice(0,7)!==st.month;
+    var inr=st.mode==='range'&&ds>=st.from&&ds<=st.to;
+    if(!d){ h+='<div class="gc-cell empty'+(out?' out':'')+'"><span class="gc-dnum">'+toDate(ds).getDate()+'</span><span class="gc-dval">—</span></div>'; continue; }
     var dark=max&&d.total/max>=0.82;
-    h+='<div class="gc-cell gc-hit" style="background:'+cellColor(d.total)+';color:'+(dark?'#ffffff':'#16232f')+'"'+
-       tipAttr(fmtDayLong(ds)+': '+usd2(d.total)+' — tap for detail')+' data-drill="day:'+ds+'" role="button" tabindex="0"><span class="gc-dnum">'+toDate(ds).getDate()+
+    h+='<div class="gc-cell gc-hit'+(out?' out':'')+(inr?' inrange':'')+(ds===st.sel&&!st.showRange?' sel':'')+
+       '" style="background:'+cellColor(d.total)+';color:'+(dark?'#ffffff':'#16232f')+'"'+
+       tipAttr(fmtDayLong(ds)+': '+usd2(d.total))+' data-calday="'+ds+'" role="button" tabindex="0"><span class="gc-dnum">'+toDate(ds).getDate()+
        (toDate(ds).getDate()===1?' '+MON[toDate(ds).getMonth()]:'')+'</span><span class="gc-dval">'+usd(d.total)+'</span></div>';
   }
-  var shown=DATA.order.filter(function(ds){return ds>=start&&ds<=end;});
-  var tot=0,best=null,quiet=null;
-  shown.forEach(function(ds){var d=DATA.days[ds];tot+=d.total;
-    if(!best||d.total>best.total)best=d; if(!quiet||d.total<quiet.total)quiet=d;});
-  var stats='<div class="gc-heatstats"><h4>These days at a glance</h4>'+
-    (shown.length
-      ? detailRow('Days in the reports',String(shown.length))+
-        detailRow('Total sales',usd(tot))+
-        detailRow('Average day',usd(tot/shown.length))+
-        detailRow('Busiest day',fmtDay(best.date)+' · '+usd(best.total))+
-        detailRow('Quietest day',fmtDay(quiet.date)+' · '+usd(quiet.total))
-      : '<p class="gc-empty">No days in the reports for this range yet.</p>')+'</div>';
-  el.innerHTML='<div class="gc-heatwrap"><div>'+h+'</div><div class="gc-legend"><span>Quieter</span>'+
+  h+='</div><div class="gc-legend"><span>Quieter</span>'+
     '<span><i style="background:#fde9c8"></i></span><span><i style="background:#fbd38d"></i></span>'+
-    '<span><i style="background:#7fd1bd"></i></span><span><i style="background:#0e8570"></i></span><span>Busier</span></div></div>'+stats+'</div>';
+    '<span><i style="background:#7fd1bd"></i></span><span><i style="background:#0e8570"></i></span><span>Busier</span></div>';
+  var over;
+  if(st.mode==='range'&&st.showRange){
+    over=calOverview(daysBetween(DATA,st.from,st.to),
+      fmtDay(st.from)+' to '+fmtDay(st.to)+' — range total',
+      'Whole selected range. Tap one date for that exact day.');
+  }else{
+    var selDay=DATA.days[st.sel]||DATA.days[DATA.order[DATA.order.length-1]];
+    over=calOverview([selDay],fmtDayLong(selDay.date),'Single day overview — tap another date to change it.');
+    if(st.mode==='range')
+      over+='<button type="button" class="gc-seeall gc-calback" data-calback="1">Back to range total ('+fmtDay(st.from)+' to '+fmtDay(st.to)+')</button>';
+  }
+  el.innerHTML='<div class="gc-calwrap"><div>'+head+h+'</div><div>'+over+'</div></div>';
+  el.onclick=function(e){
+    var t=e.target;
+    while(t&&t!==el&&!(t.getAttribute&&(t.getAttribute('data-calday')||t.getAttribute('data-calnav')||t.getAttribute('data-calmode')||t.getAttribute('data-calshow')||t.getAttribute('data-calback')))) t=t.parentNode;
+    if(!t||t===el||!t.getAttribute) return;
+    if(t.getAttribute('data-calday')){
+      st.sel=t.getAttribute('data-calday'); st.showRange=false;
+      if(st.mode==='month') st.month=st.sel.slice(0,7);
+    }else if(t.getAttribute('data-calnav')){
+      var ni=mi+parseInt(t.getAttribute('data-calnav'),10);
+      if(ni<0||ni>=months.length) return;
+      st.month=months[ni];
+      var inMonth=DATA.order.filter(function(ds){return ds.slice(0,7)===st.month;});
+      if(inMonth.length&&st.sel.slice(0,7)!==st.month){ st.sel=inMonth[inMonth.length-1]; st.showRange=false; }
+    }else if(t.getAttribute('data-calmode')){
+      st.mode=t.getAttribute('data-calmode');
+      if(st.mode==='range') st.showRange=true;
+    }else if(t.getAttribute('data-calshow')){
+      var f=document.getElementById('gcCalFrom'),tt=document.getElementById('gcCalTo');
+      if(f&&f.value) st.from=f.value;
+      if(tt&&tt.value) st.to=tt.value;
+      if(st.from>st.to){var tmp=st.from;st.from=st.to;st.to=tmp;}
+      st.showRange=true;
+    }else if(t.getAttribute('data-calback')){
+      st.showRange=true;
+    }
+    renderHeat();
+  };
 }
 
 /* ---------- drill-down detail ---------- */
@@ -2614,6 +2732,42 @@ function initDrill(){
     var dr=document.getElementById('gcDrawer'); if(dr) dr.hidden=true;
   });
 }
+
+function initChartExpand(){
+  var back=null,open=null;
+  function close(){
+    if(open){open.classList.remove('gc-expanded');
+      var c=open.querySelector('.gc-expand-close'); if(c) c.remove(); open=null;}
+    if(back){back.remove(); back=null;}
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(open){
+      if(t===back||(t.classList&&t.classList.contains('gc-expand-close'))) close();
+      return;
+    }
+    var card=t.closest?t.closest('.gc-chartgrid .gc-card'):null;
+    if(!card) return;
+    if(t.closest('button,select,input,a,.gc-switch,.gc-calhead,.gc-calrange')) return;
+    if(card.querySelector('#gcHeat')) return; /* calendar has its own interaction */
+    e.stopPropagation(); e.preventDefault();
+    back=document.createElement('div'); back.className='gc-expand-back';
+    document.body.appendChild(back);
+    var btn=document.createElement('button');
+    btn.type='button'; btn.className='gc-expand-close'; btn.innerHTML='&#10005;';
+    btn.setAttribute('aria-label','Close expanded chart');
+    card.appendChild(btn);
+    card.classList.add('gc-expanded'); open=card;
+  },true);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+  /* expand hints on chart cards */
+  document.querySelectorAll('.gc-chartgrid .gc-card').forEach(function(card){
+    if(card.querySelector('#gcHeat')) return;
+    var hint=document.createElement('span');
+    hint.className='gc-expand-hint'; hint.textContent='⤢ tap to expand';
+    card.appendChild(hint);
+  });
+}
 function renderAll(){
   CUR=computePeriod(DATA,period);
   renderMeaning(); renderKpis(); renderShiftDetail(); renderCompare(); renderBestWorst();
@@ -2704,7 +2858,7 @@ function load(){
   });
 }
 if(typeof document!=='undefined'&&document.getElementById('genieCharts')){
-  initTip(); initSwitchers(); initDrill(); initFrontScreen();
+  initTip(); initSwitchers(); initDrill(); initFrontScreen(); initChartExpand();
   var pbtns=document.querySelectorAll('#genieCharts .gc-period button');
   for(var i=0;i<pbtns.length;i++)(function(b){
     b.addEventListener('click',function(){setPeriod(b.getAttribute('data-period'));});
