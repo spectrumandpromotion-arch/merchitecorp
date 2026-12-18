@@ -1237,6 +1237,10 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .gc-shiftstats b{color:var(--text);font-variant-numeric:tabular-nums}
 .gc-shifttotal{text-align:right}
 @media(max-width:820px){.gc-shiftrow{grid-template-columns:1fr auto}.gc-shiftstats{grid-column:1/-1;order:3}}
+/* day total row under 1st/2nd/3rd shift rows (owner Dec 17, 2026) */
+.gc-shiftrow.gc-dayrow{cursor:default;background:#e9f5f1;border:1.5px solid #0e8570}
+.gc-shiftrow.gc-dayrow:hover{border-color:#0e8570}
+.gc-dayrow .gc-lab{color:#0b6b5d}
 /* detail rows in close columns instead of stretched across the card */
 .gc-drows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 40px}
 .gc-drows .gc-payee{padding:7px 0}
@@ -1967,6 +1971,23 @@ function renderShiftDetail(){
         h+='<div class="gc-shiftrow"><div><div class="gc-lab">'+SHIFT_NAMES[sh]+'</div><div class="gc-note">not in the reports yet</div></div><div class="gc-shiftstats"></div><div class="gc-shifttotal"><div class="gc-big">—</div></div></div>';
       }
     });
+    var present=shiftsPresent(d).length;
+    if(present){
+      var splitNote=d.splitShifts&&d.splitShifts<present?' ('+d.splitShifts+' of '+present+' shifts)':'';
+      var dstats='<span>Inside <b>'+usd(d.inside)+'</b></span><span>Gasoline <b>'+usd(d.gas)+'</b></span>'+
+        (d.splitShifts
+          ? '<span>Cash + EBT'+splitNote+' <b>'+usd(d.cashEBT)+'</b></span><span>Cards'+splitNote+' <b>'+usd(d.credit+d.debit)+'</b></span>'
+          : '<span>Payment split <b>not in yet</b></span>')+
+        '<span>Goods profit <b>'+usd(d.profit)+'</b></span>'+
+        '<span>Pay outs <b>'+usd2(d.payouts)+'</b></span>'+
+        '<span><b>'+d.txns+'</b> transactions</span>'+
+        '<span>Voids / no-sales <b>'+d.voids+' / '+d.nosales+'</b></span>';
+      h+='<div class="gc-shiftrow gc-dayrow">'+
+        '<div><div class="gc-lab">Day total</div><div class="gc-note">'+
+        (present<3?present+' of 3 shifts so far':'all 3 shifts')+'</div></div>'+
+        '<div class="gc-shiftstats">'+dstats+'</div>'+
+        '<div class="gc-shifttotal"><div class="gc-lab">Total sales</div><div class="gc-big">'+usd2(d.total)+'</div></div></div>';
+    }
     el.innerHTML=h;
   }else if(CUR.key==='shift'&&CUR.shiftRec){
     el.innerHTML='<div class="gc-card" style="margin:0 0 14px"><h3>'+esc(SHIFT_NAMES[CUR.shiftRec.shiftNum])+' — full detail</h3>'+
