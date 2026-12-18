@@ -1162,7 +1162,7 @@ tr.key td{font-weight:800;background:#fdf3dd}
 
 /* meaningful numbers strip (Dec 17, 2026): automated figures only,
    no manual counting; top of every period view */
-.gc-meaning{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin:0 0 16px}
+.gc-meaning{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:16px;margin:0 0 16px}
 .gc-meaning .gc-kpi .gc-big{font-size:30px}
 .gc-mdept{grid-column:span 2}
 @media(max-width:640px){.gc-mdept{grid-column:span 1}}
@@ -1730,10 +1730,68 @@ function renderMeaning(){
     '<div class="gc-note">'+(a.gallons>0
       ? Math.round(a.gallons).toLocaleString('en-US')+' gallons sold · how well fuel customers buy inside'
       : 'no gallons in the reports for this period')+'</div></div>';
-  /* 4) pay outs as % of sales (card-fee % is not in the feed — not shown) */
-  cards+='<div class="gc-kpi"><div class="gc-lab">Pay outs as % of sales</div>'+
-    '<div class="gc-big">'+(a.total>0?pct1(100*a.payouts/a.total)+'%':'—')+'</div>'+
-    '<div class="gc-note">expenses paid out of the register, against sales</div></div>';
+  /* 4) transactions (and gallons) vs normal — same baseline as sales */
+  var normalTxns=avg(function(p){return p.txns;}),normalGal=avg(function(p){return p.gallons;});
+  if(normalTxns>0){
+    var tpct=100*(a.txns-normalTxns)/normalTxns,tup=tpct>=0;
+    var galNote=normalGal>0&&a.gallons>0
+      ? ' · gallons '+(a.gallons>=normalGal?'▲ ':'▼ ')+pct1(Math.abs(100*(a.gallons-normalGal)/normalGal))+'% vs normal'
+      : '';
+    cards+='<div class="gc-kpi '+(tup?'teal':'')+'"><div class="gc-lab">Transactions '+esc(base.label)+'</div>'+
+      '<div class="gc-big '+(tup?'gc-mup':'gc-mdown')+'">'+(tup?'▲ ':'▼ ')+pct1(Math.abs(tpct))+'%</div>'+
+      '<div class="gc-note">'+a.txns+' transactions · normal is '+Math.round(normalTxns)+galNote+'</div></div>';
+  }
+  /* 5) goods profit as % of inside sales (margin categories only) */
+  cards+='<div class="gc-kpi teal"><div class="gc-lab">Goods profit % of inside sales</div>'+
+    '<div class="gc-big">'+(a.inside>0?pct1(100*a.profit/a.inside)+'%':'—')+'</div>'+
+    '<div class="gc-note">from the margins you gave · unpriced categories never count</div></div>';
+  /* 6) pay outs % over 15-day halves (pay cycle), whatever the period view.
+     Card-fee % is not in the feed — not shown. */
+  var c15=current15(DATA);
+  var prevFrom,prevTo;
+  if(c15.from.slice(8)==='01'){
+    var pe=addDays(c15.from,-1); prevFrom=pe.slice(0,8)+'16'; prevTo=pe;
+  }else{ prevFrom=c15.from.slice(0,8)+'01'; prevTo=c15.from.slice(0,8)+'15'; }
+  var prevDays15=daysBetween(DATA,prevFrom,prevTo);
+  var prevAgg15=aggOf(prevDays15);
+  var prevCal15=Math.round((toDate(prevTo)-toDate(prevFrom))/86400000)+1;
+  var pct15=c15.agg.total>0?100*c15.agg.payouts/c15.agg.total:null;
+  var pctPrev15=prevAgg15.total>0?100*prevAgg15.payouts/prevAgg15.total:null;
+  cards+='<div class="gc-kpi"><div class="gc-lab">Pay outs % of sales — 15-day pay cycle</div>'+
+    '<div class="gc-big">'+(pct15!=null?pct1(pct15)+'%':'—')+'</div>'+
+    '<div class="gc-note">'+fmtDay(c15.from)+' to '+fmtDay(c15.to)+' (so far)'+
+    (pctPrev15!=null?' · previous 15 days ('+fmtDay(prevFrom)+' to '+fmtDay(prevTo)+') '+pct1(pctPrev15)+'%'+(prevDays15.length<prevCal15*0.8?' (partial in reports)':''):'')+
+    '</div></div>';
+  /* 7) created insight: card share of split sales vs its normal */
+  var splitTotal=a.cashEBT+a.credit+a.debit;
+  var sharePs=ps.filter(function(p){return p.splitShifts>0&&p.splitShifts>=p.shiftCount;});
+  var normalShare=sharePs.length?sharePs.reduce(function(t,p){
+    var tot=p.cashEBT+p.credit+p.debit; return t+(tot>0?100*(p.credit+p.debit)/tot:0);
+  },0)/sharePs.length:0;
+  if(splitTotal>0&&a.splitShifts>0){
+    var share=100*(a.credit+a.debit)/splitTotal;
+    cards+='<div class="gc-kpi navy"><div class="gc-lab">Card share of sales</div>'+
+      '<div class="gc-big">'+pct1(share)+'%</div>'+
+      '<div class="gc-note">paid by card, rest cash + EBT'+
+      (a.splitShifts<a.shiftCount?' · from '+a.splitShifts+' of '+a.shiftCount+' shifts with split in':'')+
+      (normalShare>0?' · normal is '+pct1(normalShare)+'%':'')+'</div></div>';
+  }
+  /* 8) created insight: weekend days vs weekday days across the reports */
+  var wknd=[],wkdy=[];
+  DATA.order.forEach(function(ds){
+    var d=DATA.days[ds];
+    if(d.total<=0||shiftsPresent(d).length<3) return;
+    var dow=toDate(ds).getDay();
+    (dow===0||dow===6?wknd:wkdy).push(d.total);
+  });
+  if(wknd.length>=2&&wkdy.length>=5){
+    var avgW=wknd.reduce(function(t,v){return t+v;},0)/wknd.length;
+    var avgD=wkdy.reduce(function(t,v){return t+v;},0)/wkdy.length;
+    var wpct=100*(avgW-avgD)/avgD,wup=wpct>=0;
+    cards+='<div class="gc-kpi '+(wup?'teal':'')+'"><div class="gc-lab">Weekends vs weekdays</div>'+
+      '<div class="gc-big '+(wup?'gc-mup':'gc-mdown')+'">'+(wup?'▲ ':'▼ ')+pct1(Math.abs(wpct))+'%</div>'+
+      '<div class="gc-note">average weekend day '+usd(avgW)+' · weekday '+usd(avgD)+' · all reports</div></div>';
+  }
   el.innerHTML='<div class="gc-meaning">'+cards+'</div>';
 }
 function renderKpis(){
