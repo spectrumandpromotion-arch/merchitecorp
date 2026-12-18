@@ -4147,5 +4147,14 @@ input,select,textarea{font-size:16px}
 :root[data-theme="dark"] td.dayc{background:#3a2f14;color:#ffe9b0}
 :root[data-theme="dark"] .ask-ai-panel{background:var(--surface);color:var(--ink)}
 .tabs{scrollbar-width:thin}
+/* space audit Dec 17, 2026 (owner: no gaps) — card rows pack full,
+   no empty grid slots or holes under shorter cards */
+.grid{display:flex;flex-wrap:wrap;align-items:stretch}
+.grid>.card{flex:1 1 340px;min-width:min(100%,320px)}
+.grid>.wide{flex:1 1 100%}
+.seg{flex:1 1 auto}
+.seg .btn{flex:1 1 auto}
+.tot{max-width:680px}
+.datebar .btn{flex:0 1 auto}
 </style>
 </body></html>

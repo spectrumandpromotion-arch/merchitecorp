@@ -142,6 +142,15 @@ footer{color:#94a3b8;border-top:1px solid rgba(255,255,255,.12)}
 .ask-ai-src{font-size:12px;color:#94a3b8;margin:6px 0 0}
 .ask-ai-panel .muted{color:#94a3b8}
 .ask-ai-panel .note{background:rgba(245,158,11,.14);border-color:rgba(251,191,36,.4);color:#fde68a}
+
+/* space audit Dec 17, 2026 (owner: no gaps) — cards pack full rows */
+#invDash .inv-grid{display:flex;flex-wrap:wrap;align-items:stretch}
+#invDash .inv-grid>.inv-card{flex:1 1 460px;min-width:min(100%,340px)}
+#invDash .inv-hero{flex:2.1 1 680px}
+#invDash #invGlanceCard{flex:1 1 340px}
+#invDash .inv-controls>*{flex:1 1 auto}
+#invDash .inv-controls input[type="search"]{width:100%}
+@media (max-width:760px){#invDash .inv-grid>.inv-card{flex-basis:100%}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 </head>

@@ -92,3 +92,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* review Dec 17: use the full width of the device */
 @media(min-width:1500px){main{padding-left:28px;padding-right:28px}}
 body{padding-bottom:96px}
+
+/* space audit Dec 17, 2026 (owner: no gaps anywhere) — rows pack full */
+.grid{display:flex;flex-wrap:wrap;align-items:stretch}
+.grid>.card{flex:1 1 300px;min-width:min(100%,280px)}
+.hero p{max-width:920px}
+.hero{padding:34px 34px}
+section{margin:26px 0}

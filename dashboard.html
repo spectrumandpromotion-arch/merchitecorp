@@ -1216,6 +1216,36 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .gc-pay15{margin-top:14px;border-top:1.5px dashed var(--line);padding-top:12px}
 .gc-pay15 h4{margin:0 0 4px;font-size:16px}
 
+/* full space audit Dec 17, 2026 (owner: "I don't want to see gap") —
+   every row packs full: flex-grow rows, no empty grid slots beside
+   shorter cards, label-to-value rows in close columns, shift rows
+   carry their figures inline instead of one amount at the far end. */
+.gc-kpis,.gc-meaning{display:flex;flex-wrap:wrap;align-items:stretch}
+.gc-kpis>.gc-kpi,.gc-meaning>.gc-kpi{flex:1 1 205px;min-width:min(100%,205px)}
+.gc-meaning>.gc-mdept{flex:2.1 1 430px;min-width:min(100%,340px)}
+.gc-grid{display:flex;flex-wrap:wrap;align-items:stretch}
+.gc-grid>.gc-card{flex:1 1 400px;min-width:min(100%,330px)}
+.gc-grid>.gc-card.span2{flex:2.1 1 720px;min-width:min(100%,520px)}
+.gc-grid>.gc-card.wide{flex:1 1 100%}
+#gcSafePay>.gc-card,#gcWeekMonth>.gc-card{flex:1 1 460px}
+#gcBestWorst{display:block}
+.gc-quick .gc-qlink{flex:1 1 auto;text-align:center}
+/* shift rows: name | figures inline | total — no big empty middle */
+.gc-shiftrow{display:grid;grid-template-columns:minmax(190px,auto) 1fr auto;gap:10px 26px;align-items:center;padding:14px 20px;margin:0 0 10px}
+.gc-shiftstats{display:flex;flex-wrap:wrap;gap:6px 22px}
+.gc-shiftstats span{font-size:14.5px;color:var(--muted);white-space:nowrap}
+.gc-shiftstats b{color:var(--text);font-variant-numeric:tabular-nums}
+.gc-shifttotal{text-align:right}
+@media(max-width:820px){.gc-shiftrow{grid-template-columns:1fr auto}.gc-shiftstats{grid-column:1/-1;order:3}}
+/* detail rows in close columns instead of stretched across the card */
+.gc-drows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 40px}
+.gc-drows .gc-payee{padding:7px 0}
+/* sales-vs-before: this period beside before, figures close together */
+.gc-vs{gap:14px 34px}
+.gc-vsstats{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:12px;border-top:1.5px dashed var(--line);padding-top:12px}
+.gc-vsstats span{font-size:14.5px;color:var(--muted);white-space:nowrap}
+.gc-vsstats b{color:var(--text);font-variant-numeric:tabular-nums}
+
 </style>
 <script>
 /* GENIE charts Dec 17, 2026 — front-screen store dashboard (period views + pay-outs drill-down).
@@ -1839,10 +1869,10 @@ function renderKpis(){
   var cards=[
     {lab:'Sales',big:usd2(a.total),note:note,cls:''},
     {lab:'Inside store',big:usd2(a.inside),note:topDept?('top: '+topDept+' '+usd(a.dept[topDept])):'inside sales',cls:'teal'},
-    {lab:'Gasoline',big:usd2(a.gas),note:'at the pumps',cls:''},
+    {lab:'Gasoline',big:usd2(a.gas),note:a.gallons>0?(Math.round(a.gallons).toLocaleString('en-US')+' gallons · '+usd2(a.gas/a.gallons)+'/gal at the pumps'):'at the pumps',cls:''},
     {lab:'Cash + EBT',big:a.splitShifts?usd2(a.cashEBT):'—',note:a.splitShifts?('from '+a.splitShifts+' shift'+(a.splitShifts>1?'s':'')):'split not in yet',cls:'teal'},
     {lab:'Cards',big:a.splitShifts?usd2(a.credit+a.debit):'—',note:a.splitShifts?('Credit '+usd(a.credit)+' · Debit '+usd(a.debit)):'split not in yet',cls:'navy'},
-    {lab:'Goods profit',big:usd2(a.profit),note:'margin categories only',cls:'teal'}
+    {lab:'Goods profit',big:usd2(a.profit),note:a.inside>0?(pct1(100*a.profit/a.inside)+'% of inside sales · margin categories only'):'margin categories only',cls:'teal'}
   ];
   var h='<div class="gc-kpis">';
   cards.forEach(function(c){
@@ -1869,7 +1899,7 @@ function shiftDetailRows(rec){
   h+=detailRow('Voids / no-sales',rec.voids+' / '+rec.nosales);
   var top=Object.keys(rec.dept).map(function(k){return [k,rec.dept[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,5);
   if(top.length){
-    h+='<p class="gc-cap" style="margin:14px 0 4px"><b>Top departments this shift</b></p>';
+    h+='<p class="gc-cap" style="margin:14px 0 4px;grid-column:1/-1"><b>Top departments this shift</b></p>';
     top.forEach(function(t){h+=detailRow(t[0],usd2(t[1]));});
   }
   return h;
@@ -1881,18 +1911,27 @@ function renderShiftDetail(){
     [1,2,3].forEach(function(sh){
       var rec=d.shiftRecs[sh];
       if(rec&&rec.hasSales){
+        var stats='<span>Inside <b>'+usd(rec.inside)+'</b></span><span>Gasoline <b>'+usd(rec.gas)+'</b></span>'+
+          (rec.splitShifts
+            ? '<span>Cash + EBT <b>'+usd(rec.cashEBT)+'</b></span><span>Cards <b>'+usd(rec.credit+rec.debit)+'</b></span>'
+            : '<span>Payment split <b>not in yet</b></span>')+
+          '<span>Goods profit <b>'+usd(rec.profit)+'</b></span>'+
+          '<span>Pay outs <b>'+usd2(rec.payouts)+'</b></span>'+
+          '<span><b>'+rec.txns+'</b> transactions</span>'+
+          '<span>Voids / no-sales <b>'+rec.voids+' / '+rec.nosales+'</b></span>';
         h+='<div class="gc-shiftrow gc-hit" data-drill="shift:'+CUR.singleDate+':'+sh+'" role="button" tabindex="0">'+
-          '<div><div class="gc-lab">'+SHIFT_NAMES[sh]+'</div><div class="gc-note">'+rec.txns+' transactions · pay outs '+usd2(rec.payouts)+' · tap for full detail</div></div>'+
-          '<div class="gc-big">'+usd2(rec.total)+'</div></div>';
+          '<div><div class="gc-lab">'+SHIFT_NAMES[sh]+'</div><div class="gc-note">tap for full detail</div></div>'+
+          '<div class="gc-shiftstats">'+stats+'</div>'+
+          '<div class="gc-shifttotal"><div class="gc-lab">Total sales</div><div class="gc-big">'+usd2(rec.total)+'</div></div></div>';
       }else{
-        h+='<div class="gc-shiftrow"><div><div class="gc-lab">'+SHIFT_NAMES[sh]+'</div><div class="gc-note">not in the reports yet</div></div><div class="gc-big">—</div></div>';
+        h+='<div class="gc-shiftrow"><div><div class="gc-lab">'+SHIFT_NAMES[sh]+'</div><div class="gc-note">not in the reports yet</div></div><div class="gc-shiftstats"></div><div class="gc-shifttotal"><div class="gc-big">—</div></div></div>';
       }
     });
     el.innerHTML=h;
   }else if(CUR.key==='shift'&&CUR.shiftRec){
-    el.innerHTML='<div class="gc-card" style="margin:0 0 16px"><h3>'+esc(SHIFT_NAMES[CUR.shiftRec.shiftNum])+' — full detail</h3>'+
+    el.innerHTML='<div class="gc-card" style="margin:0 0 14px"><h3>'+esc(SHIFT_NAMES[CUR.shiftRec.shiftNum])+' — full detail</h3>'+
       '<p class="gc-cap">'+esc(fmtDayLong(CUR.shiftRec.date))+' · from the closing reports.</p>'+
-      shiftDetailRows(CUR.shiftRec)+'</div>';
+      '<div class="gc-drows">'+shiftDetailRows(CUR.shiftRec)+'</div></div>';
   }else el.innerHTML='';
 }
 function renderCompare(){
@@ -1901,17 +1940,36 @@ function renderCompare(){
   var perDay=CUR.days.length?a.total/CUR.days.length:0;
   var facts=CUR.single?''
     : '<p class="gc-cap" style="margin:12px 0 0">Per day average: <b>'+usd(perDay)+'</b></p>';
+  var vsStats='';
+  if(prev&&CUR.prevDays){
+    var vs=function(lab,cur,prv,money){
+      var d=prv?Math.round(1000*(cur-prv)/prv)/10:0;
+      return '<span>'+lab+' <b>'+(money?usd(cur):cur)+'</b> vs '+(money?usd(prv):prv)+
+        ' <b class="'+(cur>=prv?'gc-mup':'gc-mdown')+'">'+(cur>=prv?'▲ ':'▼ ')+Math.abs(d)+'%</b></span>';
+    };
+    vsStats='<div class="gc-vsstats">'+
+      vs('Inside store',a.inside,prev.inside,true)+
+      vs('Gasoline',a.gas,prev.gas,true)+
+      vs('Goods profit',a.profit,prev.profit,true)+
+      vs('Transactions',a.txns,prev.txns,false)+
+      vs('Pay outs',a.payouts,prev.payouts,true)+
+      (a.splitShifts&&prev.splitShifts?vs('Cards',a.credit+a.debit,prev.credit+prev.debit,true):'')+
+      '</div>';
+  }
   el.innerHTML=
    '<div class="gc-card"><h3>Sales vs before</h3><p class="gc-cap">'+esc(CUR.label)+' against '+esc(CUR.prevLabel.toLowerCase())+'.</p>'+
    '<div class="gc-vs">'+
+   '<div><div class="gc-lab">This period</div><div class="gc-big">'+usd(a.total)+'</div></div>'+
    '<div><div class="gc-lab">'+esc(CUR.prevLabel)+'</div><div class="gc-big" style="color:var(--muted)">'+(prev&&CUR.prevDays?usd(prev.total):'—')+'</div></div>'+
-   '<div>'+(prev&&CUR.prevDays?deltaChip(a.total,prev.total):'<span class="gc-cap">no data for the earlier period in the reports</span>')+'</div></div>'+facts+'</div>'+
-   '<div class="gc-card"><h3>Period totals</h3><p class="gc-cap">The counts behind the period.</p>'+
+   '<div>'+(prev&&CUR.prevDays?deltaChip(a.total,prev.total):'<span class="gc-cap">no data for the earlier period in the reports</span>')+'</div></div>'+facts+vsStats+'</div>'+
+   '<div class="gc-card"><h3>Period totals</h3><p class="gc-cap">The counts behind the period.</p><div class="gc-drows">'+
+   detailRow('Transactions',String(a.txns))+
    detailRow('Voids',String(a.voids))+
    detailRow('No-sales',String(a.nosales))+
    detailRow('Days in the reports',String(CUR.days.length))+
    detailRow('Shifts with payment split',String(a.splitShifts))+
-   '</div>';
+   detailRow('Gallons sold',a.gallons>0?String(Math.round(a.gallons)):'—')+
+   '</div></div>';
 }
 function renderBestWorst(){
   var el=document.getElementById('gcBestWorst'); if(!el) return;
@@ -1926,15 +1984,19 @@ function renderBestWorst(){
     if(recs.length){
       var best=recs[0],worst=recs[0];
       recs.forEach(function(r){if(r.total>best.total)best=r;if(r.total<worst.total)worst=r;});
-      h=card('Best shift — '+fmtDay(CUR.singleDate),usd(best.total),SHIFT_NAMES[best.shiftNum],'teal')+
-        card('Quietest shift — '+fmtDay(CUR.singleDate),usd(worst.total),SHIFT_NAMES[worst.shiftNum],'');
+      h=card('Best shift — '+fmtDay(CUR.singleDate),usd(best.total),
+          SHIFT_NAMES[best.shiftNum]+' · inside '+usd(best.inside)+' · gasoline '+usd(best.gas)+' · '+best.txns+' transactions','teal')+
+        card('Quietest shift — '+fmtDay(CUR.singleDate),usd(worst.total),
+          SHIFT_NAMES[worst.shiftNum]+' · inside '+usd(worst.inside)+' · gasoline '+usd(worst.gas)+' · '+worst.txns+' transactions','');
     }
   }else if(CUR.days.length){
     var b=CUR.days[0],w=CUR.days[0];
     CUR.days.forEach(function(dd){if(dd.total>b.total)b=dd;if(dd.total<w.total)w=dd;});
     var scope=CUR.key==='week'?'of the week':CUR.key==='lastmonth'?'of last month':'of the month';
-    h=card('Best day '+scope,usd(b.total),fmtDayLong(b.date)+(Object.keys(b.shifts).length<3?' · still in progress':''),'teal')+
-      card('Quietest day '+scope,usd(w.total),fmtDayLong(w.date)+(Object.keys(w.shifts).length<3?' · still in progress':''),'');
+    h=card('Best day '+scope,usd(b.total),
+        fmtDayLong(b.date)+' · inside '+usd(b.inside)+' · gasoline '+usd(b.gas)+' · '+b.txns+' transactions'+(Object.keys(b.shifts).length<3?' · still in progress':''),'teal')+
+      card('Quietest day '+scope,usd(w.total),
+        fmtDayLong(w.date)+' · inside '+usd(w.inside)+' · gasoline '+usd(w.gas)+' · '+w.txns+' transactions'+(Object.keys(w.shifts).length<3?' · still in progress':''),'');
   }
   el.innerHTML=h?'<div class="gc-kpis" style="margin:0">'+h+'</div>':'';
 }
