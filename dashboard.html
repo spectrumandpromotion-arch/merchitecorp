@@ -1762,21 +1762,7 @@ function renderMeaning(){
     '<div class="gc-note">'+fmtDay(c15.from)+' to '+fmtDay(c15.to)+' (so far)'+
     (pctPrev15!=null?' · previous 15 days ('+fmtDay(prevFrom)+' to '+fmtDay(prevTo)+') '+pct1(pctPrev15)+'%'+(prevDays15.length<prevCal15*0.8?' (partial in reports)':''):'')+
     '</div></div>';
-  /* 7) created insight: card share of split sales vs its normal */
-  var splitTotal=a.cashEBT+a.credit+a.debit;
-  var sharePs=ps.filter(function(p){return p.splitShifts>0&&p.splitShifts>=p.shiftCount;});
-  var normalShare=sharePs.length?sharePs.reduce(function(t,p){
-    var tot=p.cashEBT+p.credit+p.debit; return t+(tot>0?100*(p.credit+p.debit)/tot:0);
-  },0)/sharePs.length:0;
-  if(splitTotal>0&&a.splitShifts>0){
-    var share=100*(a.credit+a.debit)/splitTotal;
-    cards+='<div class="gc-kpi navy"><div class="gc-lab">Card share of sales</div>'+
-      '<div class="gc-big">'+pct1(share)+'%</div>'+
-      '<div class="gc-note">paid by card, rest cash + EBT'+
-      (a.splitShifts<a.shiftCount?' · from '+a.splitShifts+' of '+a.shiftCount+' shifts with split in':'')+
-      (normalShare>0?' · normal is '+pct1(normalShare)+'%':'')+'</div></div>';
-  }
-  /* 8) created insight: weekend days vs weekday days across the reports */
+  /* 7) created insight: weekend days vs weekday days across the reports */
   var wknd=[],wkdy=[];
   DATA.order.forEach(function(ds){
     var d=DATA.days[ds];
@@ -1870,11 +1856,10 @@ function renderCompare(){
     : '<p class="gc-cap" style="margin:12px 0 0">Per day average: <b>'+usd(perDay)+'</b></p>';
   el.innerHTML=
    '<div class="gc-card"><h3>Sales vs before</h3><p class="gc-cap">'+esc(CUR.label)+' against '+esc(CUR.prevLabel.toLowerCase())+'.</p>'+
-   '<div class="gc-vs"><div><div class="gc-lab">This period</div><div class="gc-big">'+usd(a.total)+'</div></div>'+
+   '<div class="gc-vs">'+
    '<div><div class="gc-lab">'+esc(CUR.prevLabel)+'</div><div class="gc-big" style="color:var(--muted)">'+(prev&&CUR.prevDays?usd(prev.total):'—')+'</div></div>'+
    '<div>'+(prev&&CUR.prevDays?deltaChip(a.total,prev.total):'<span class="gc-cap">no data for the earlier period in the reports</span>')+'</div></div>'+facts+'</div>'+
    '<div class="gc-card"><h3>Period totals</h3><p class="gc-cap">The counts behind the period.</p>'+
-   detailRow('Transactions',String(a.txns))+
    detailRow('Voids',String(a.voids))+
    detailRow('No-sales',String(a.nosales))+
    detailRow('Days in the reports',String(CUR.days.length))+
@@ -2110,7 +2095,11 @@ var CHART_DEFS=[
      {label:'Credit',value:a.credit,color:COL.teal,drill:'split',tip:'Credit cards: '+usd2(a.credit)+' — tap for detail'},
      {label:'Debit',value:a.debit,color:COL.navy,drill:'split',tip:'Debit cards: '+usd2(a.debit)+' — tap for detail'}];
    var body=type==='bar'?hbarChart(parts):type==='pie'?pieChart(parts):donutChart(parts);
-   return body+'<p class="gc-cap" style="text-align:center;margin:10px 0 0">Split available for '+a.splitShifts+' shift'+(a.splitShifts===1?'':'s')+' in this period.</p>';
+   var splitTot=a.cashEBT+a.credit+a.debit;
+   var sharePs=baselinePeriods().periods.filter(function(p){return p.splitShifts>0&&p.splitShifts>=p.shiftCount;});
+   var normalShare=sharePs.length?sharePs.reduce(function(t,p){var tot=p.cashEBT+p.credit+p.debit;return t+(tot>0?100*(p.credit+p.debit)/tot:0);},0)/sharePs.length:0;
+   var shareLine=splitTot>0?'<p class="gc-cap" style="text-align:center;margin:10px 0 0">Cards together are <b>'+pct1(100*(a.credit+a.debit)/splitTot)+'%</b> of split sales'+(normalShare>0?' · normal is '+pct1(normalShare)+'%':'')+'.</p>':'';
+   return body+shareLine+'<p class="gc-cap" style="text-align:center;margin:6px 0 0">Split available for '+a.splitShifts+' shift'+(a.splitShifts===1?'':'s')+' in this period.</p>';
  }},
  {id:'gcDept',types:['bar','pie'],render:function(type){
    var dept=CUR.agg.dept;
