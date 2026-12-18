@@ -116,8 +116,8 @@
 <div id="gcMeaning"></div>
 <div id="gcToday"></div>
 <div class="gc-grid" id="gcSafePay"></div>
-<div class="gc-grid">
-<div class="gc-card wide"><h3 id="gcSalesDayTitle">Sales</h3><p class="gc-cap" id="gcSalesDayCap"></p><div id="gcSalesDay"></div></div>
+<div class="gc-grid gc-chartgrid">
+<div class="gc-card span2"><h3 id="gcSalesDayTitle">Sales</h3><p class="gc-cap" id="gcSalesDayCap"></p><div id="gcSalesDay"></div></div>
 <div class="gc-card"><h3>Gasoline vs inside store</h3><p class="gc-cap">Two businesses: <b>gasoline</b> at the pumps, and everything <b>inside the store</b>. Tap for the detail.</p><div id="gcGasMix"></div></div>
 <div class="gc-card"><h3>Payment split</h3><p class="gc-cap">Cash + EBT combined, credit and debit. Tap for the detail.</p><div id="gcSplit"></div></div>
 <div class="gc-card wide"><h3 id="gcHeatTitle">Calendar — busy and quiet days</h3><p class="gc-cap" id="gcHeatCap"></p><div id="gcHeat"></div></div>
@@ -127,7 +127,7 @@
 <div class="gc-grid" id="gcWeekMonth"></div>
 <div class="gc-grid" id="gcBestWorst"></div>
 <h3 class="gc-section">More charts</h3>
-<div class="gc-grid">
+<div class="gc-grid gc-chartgrid">
 <div class="gc-card" id="gcSalesShiftCard"><h3 id="gcSalesShiftTitle">Sales by shift</h3><p class="gc-cap" id="gcSalesShiftCap"></p><div id="gcSalesShift"></div></div>
 <div class="gc-card"><h3>Department sales</h3><p class="gc-cap">Top departments inside the store, by dollars in the period. Tap one for its detail.</p><div id="gcDept"></div></div>
 <div class="gc-card"><h3>Pay outs by person</h3><p class="gc-cap">Who was paid what in the period. Tap a bar to see every payment.</p><div id="gcPayChart"></div></div>
@@ -1204,6 +1204,15 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .gc-ebt-pill{font:inherit;font-weight:800;font-size:15px;padding:7px 16px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer}
 .gc-ebt-pill.sel{background:#0e8570;color:#fff}
 .gc-ebt-pill .gc-ebt-tick{font-size:12px;margin-left:4px}
+
+/* chart-area space pass Dec 17, 2026 (owner): no stretched chart with
+   empty sides, no half-empty chart rows — width carries information. */
+.gc-chartgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+@media(min-width:1100px){.gc-chartgrid .gc-card.span2{grid-column:span 2}}
+.gc-card.wide .gc-svg{max-width:none}
+.gc-heatwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:1100px){.gc-heatwrap{grid-template-columns:minmax(0,2.2fr) minmax(240px,1fr);align-items:start}}
+.gc-heatstats h4{margin:0 0 6px;font-size:16px}
 .gc-pay15{margin-top:14px;border-top:1.5px dashed var(--line);padding-top:12px}
 .gc-pay15 h4{margin:0 0 4px;font-size:16px}
 
@@ -1396,9 +1405,11 @@ function barChart(data,opts){
     s+='<text x="'+padL+'" y="'+(y-5)+'" font-size="12" fill="#7b8fa1" font-weight="700">'+(opts.money===false?Math.round(max*f):usd(max*f))+'</text>';
   });
   data.forEach(function(d,i){
-    var h=Math.max(2,ih*d.value/max), w=Math.min(bw*0.68,92), x=padL+i*bw+(bw-w)/2, y=padT+ih-h;
+    var h=Math.max(2,ih*d.value/max), w=Math.min(bw*0.68,150), x=padL+i*bw+(bw-w)/2, y=padT+ih-h;
     s+='<rect class="gc-bar gc-hit" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+
        '" rx="6" fill="'+(d.color||COL.teal)+'" style="animation-delay:'+(i*35)+'ms"'+tipAttr(d.tip)+drillAttr(d)+'/>';
+    if(data.length<=8)
+      s+='<text x="'+(x+w/2).toFixed(1)+'" y="'+(y-7).toFixed(1)+'" font-size="14" fill="#16232f" font-weight="800" text-anchor="middle">'+(opts.money===false?Math.round(d.value):usd(d.value))+'</text>';
     if(data.length<=16||i%2===0)
       s+='<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-12)+'" font-size="12.5" fill="#4d5f70" font-weight="700" text-anchor="middle">'+esc(d.label)+'</text>';
   });
@@ -1422,7 +1433,7 @@ function stackedChart(data){
     s+='<text x="'+padL+'" y="'+(y-5)+'" font-size="12" fill="#7b8fa1" font-weight="700">'+usd(max*f)+'</text>';
   });
   data.forEach(function(d,i){
-    var w=Math.min(bw*0.68,92), x=padL+i*bw+(bw-w)/2, yBase=padT+ih;
+    var w=Math.min(bw*0.68,150), x=padL+i*bw+(bw-w)/2, yBase=padT+ih;
     d.parts.forEach(function(v,p){
       if(v<=0) return;
       var h=Math.max(2,ih*v/max); yBase-=h;
@@ -2260,7 +2271,7 @@ var CHART_DEFS=[
    var iw=W-padL-padR,ih=H-padT-padB,bw=iw/pts.length,s='';
    s='<svg class="gc-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Gas vs inside sales">';
    pts.forEach(function(p,i){
-     var w=Math.min(bw*0.68,92),x=padL+i*bw+(bw-w)/2,yBase=padT+ih;
+     var w=Math.min(bw*0.68,150),x=padL+i*bw+(bw-w)/2,yBase=padT+ih;
      [[p.inside,COL.teal,'Inside store'],[p.gas,COL.amber,'Gasoline']].forEach(function(part){
        if(part[0]<=0) return;
        var h=Math.max(2,ih*part[0]/max); yBase-=h;
@@ -2349,9 +2360,21 @@ function renderHeat(){
        tipAttr(fmtDayLong(ds)+': '+usd2(d.total)+' — tap for detail')+' data-drill="day:'+ds+'" role="button" tabindex="0"><span class="gc-dnum">'+toDate(ds).getDate()+
        (toDate(ds).getDate()===1?' '+MON[toDate(ds).getMonth()]:'')+'</span><span class="gc-dval">'+usd(d.total)+'</span></div>';
   }
-  el.innerHTML=h+'</div><div class="gc-legend"><span>Quieter</span>'+
+  var shown=DATA.order.filter(function(ds){return ds>=start&&ds<=end;});
+  var tot=0,best=null,quiet=null;
+  shown.forEach(function(ds){var d=DATA.days[ds];tot+=d.total;
+    if(!best||d.total>best.total)best=d; if(!quiet||d.total<quiet.total)quiet=d;});
+  var stats='<div class="gc-heatstats"><h4>These days at a glance</h4>'+
+    (shown.length
+      ? detailRow('Days in the reports',String(shown.length))+
+        detailRow('Total sales',usd(tot))+
+        detailRow('Average day',usd(tot/shown.length))+
+        detailRow('Busiest day',fmtDay(best.date)+' · '+usd(best.total))+
+        detailRow('Quietest day',fmtDay(quiet.date)+' · '+usd(quiet.total))
+      : '<p class="gc-empty">No days in the reports for this range yet.</p>')+'</div>';
+  el.innerHTML='<div class="gc-heatwrap"><div>'+h+'</div><div class="gc-legend"><span>Quieter</span>'+
     '<span><i style="background:#fde9c8"></i></span><span><i style="background:#fbd38d"></i></span>'+
-    '<span><i style="background:#7fd1bd"></i></span><span><i style="background:#0e8570"></i></span><span>Busier</span></div>';
+    '<span><i style="background:#7fd1bd"></i></span><span><i style="background:#0e8570"></i></span><span>Busier</span></div></div>'+stats+'</div>';
 }
 
 /* ---------- drill-down detail ---------- */
