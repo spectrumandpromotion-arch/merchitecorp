@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Market Dashboard</title>
+<style>
+:root{--bg:#0b1220;--card:#131e33;--card2:#182642;--text:#eef3fb;--muted:#9db0cc;--line:#26375a;--up:#2fbf71;--down:#ff5c5c;--amber:#ffb020;--teal:#2dd4bf}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{width:min(1760px,98vw);margin:0 auto;padding:14px 6px 40px}
+h1{font-size:30px;margin:4px 0}h2{font-size:23px;margin:26px 0 4px}h3{margin:0 0 4px;font-size:18px}
+.sub,.muted{color:var(--muted);font-size:14px}.mean{color:var(--muted);font-size:14px;margin:6px 0 0}
+.grid{display:flex;flex-wrap:wrap;gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;flex:1 1 300px;min-width:280px}
+.card.click{cursor:pointer}.card.click:hover{border-color:var(--teal)}
+.big{font-size:28px;font-weight:800}.up{color:var(--up)}.down{color:var(--down)}.amber{color:var(--amber)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--card2);font-size:13px;margin:2px 2px 2px 0}
+button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:16px;cursor:pointer}
+button.on{background:var(--teal);color:#06231f;font-weight:700}
+.bar{height:10px;background:#3a2330;border-radius:6px;overflow:hidden;display:flex;margin:6px 0}
+.bar i{background:var(--up);display:block;height:100%}
+a{color:#7dd3fc;text-decoration:none}a:hover{text-decoration:underline}
+.news a{font-weight:650;color:var(--text)}.news li{margin:0 0 10px}ul{margin:6px 0;padding-left:18px}
+.heat{display:flex;flex-wrap:wrap;gap:8px}.heat div{flex:1 1 150px;border-radius:12px;padding:14px;text-align:center;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+#modal{position:fixed;inset:0;background:rgba(3,7,16,.82);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+#modalBox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(980px,96vw);max-height:92vh;overflow:auto}
+.strip{display:flex;flex-wrap:wrap;gap:10px}.strip .card{flex:1 1 190px;min-width:180px;padding:11px 14px}
+svg{display:block;width:100%}
+
+body{background:#000;font-family:'Segoe UI',system-ui,sans-serif}
+.card{background:#0a0a0a;border:1px solid #3a2c00;border-radius:4px}
+h1{color:#ffb020;letter-spacing:1px;text-transform:uppercase}
+h2{color:#ffb020;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #ffb020;padding-bottom:4px}
+.big,td,.pill{font-family:Consolas,'SF Mono',monospace}
+.badge{font-size:11px;font-weight:800;padding:2px 7px;border-radius:3px;vertical-align:middle}
+.live{background:#063;color:#5f5}.delayed{background:#5a3b00;color:#ffb020}.eod{background:#333;color:#ccc}
+.tvbox{background:#000;border:1px solid #3a2c00;border-radius:4px;overflow:hidden}
+</style></head><body>
+<script>
+(function(){var s=null;try{s=JSON.parse(sessionStorage.getItem('merchitecorp_session')||'null');}catch(e){}
+if(!s||!s.email){window.location.href='login.html';}})();
+</script>
+<div class="wrap">
+<div class="sub"><a href="dashboard.html">&larr; Back to store dashboard</a></div>
+<h1>Stock Market Dashboard</h1>
+<div class="tvbox" id="ticker"></div>
+<div class="sub" style="margin:8px 0"><span class="badge live">LIVE</span> TradingView embeds + Binance crypto websocket &nbsp; <span class="badge delayed">DELAYED</span> Yahoo-sourced panels (some exchanges ~15 min; futures near-live) &nbsp; <span class="badge eod">EOD</span> breadth / put-call (after close). Free feeds are not tick-by-tick real-time — labels show exactly what each panel is.</div>
+<div class="sub" id="updated">Loading market data…</div>
+<div class="sub">Free data, may be delayed. Not financial advice. Every section has a plain-English “what this means” note. Click any card/chart to expand it; click outside to go back.</div>
+
+<h2>Market at a glance</h2><div class="mean">The big indexes and the VIX fear gauge. Green = up today, red = down.</div>
+<div class="strip" id="indices" style="margin-top:10px"></div>
+
+<h2>Top news that can move stocks</h2><div class="mean">Headlines from CNBC and MarketWatch. News about interest rates, inflation, jobs, oil and big companies usually moves the whole market, not just one stock.</div>
+<div class="grid" style="margin-top:10px"><div class="card" style="flex:2 1 520px"><ul class="news" id="news"></ul></div>
+<div class="card" style="flex:1 1 320px"><h3>Events to watch</h3><div class="mean">These scheduled reports move markets most. (Live economic/earnings calendar needs a paid feed, so this is the standing watch-list, not dated events.)</div>
+<ul><li><b>Federal Reserve rate decisions &amp; speeches</b> — rates up usually pressure stocks, especially tech.</li>
+<li><b>CPI inflation report</b> (monthly) — hot inflation = rates stay high = stocks often fall.</li>
+<li><b>Jobs report</b> (first Friday monthly) — very strong jobs can delay rate cuts.</li>
+<li><b>Big tech earnings</b> (Apple, Microsoft, Nvidia…) — they are so large they move the whole index.</li>
+<li><b>Oil supply news / OPEC</b> — oil jumps help energy stocks, hurt airlines and consumers.</li></ul></div></div>
+
+<h2>News impact — likely direction &amp; probability <span class="badge delayed">MODEL ESTIMATE</span></h2>
+<div class="mean">When market-moving news hits, the move often builds as it spreads. This panel scores each headline by event type (CEO exit, earnings beat/miss, Fed, inflation, tariffs, war…) against historical patterns: likely UP or DOWN, probability, who it affects, and why. <b>An estimate, not a guarantee</b> — if the news was already expected, markets can do the opposite.</div>
+<div class="grid" id="impact" style="margin-top:10px"></div>
+
+<h2>Fear &amp; Greed gauge</h2><div class="mean" id="fgNote"></div>
+<div class="grid" style="margin-top:10px"><div class="card" style="flex:1 1 340px;text-align:center" id="gauge"></div>
+<div class="card" style="flex:3 1 620px"><h3>The 7 ingredients</h3><div class="mean">Modelled on CNN's Fear &amp; Greed components, built from free data. Each scores 0 (extreme fear) to 100 (extreme greed). Click one for its chart.</div><div id="fgComps"></div></div></div>
+
+<h2>Cross-market signals — what affects what, and why</h2><div class="mean">Markets push each other. Each card shows today's live reading and the plain reason it matters.</div>
+<div class="grid" id="signals" style="margin-top:10px"></div>
+
+<h2>Sectors</h2>
+<div style="margin:8px 0"><button data-p="day" class="on">Daily</button> <button data-p="week">Weekly</button> <button data-p="month">Monthly</button></div>
+<div class="mean">The 11 S&amp;P 500 sectors (SPDR ETFs). <b>Buyers vs sellers</b> is a proxy: share of the last 20 days' volume that happened on up-days (real order-flow buyer/seller data is paid). <b>Velocity</b> = how fast price is moving vs its normal daily move (above 1 = unusually fast). <b>RSI</b> above 70 = stretched hot, below 30 = washed out.</div>
+<div class="heat" id="heat" style="margin:12px 0"></div>
+<div class="grid" id="sectors"></div>
+
+<h2>Futures</h2><div class="mean">Futures trade almost 24 hours, so before the 9:30am ET open they show where stocks are likely to open. Oil/gold/silver/gas futures are the commodity prices themselves.</div>
+<div class="grid" id="futures" style="margin-top:10px"></div>
+
+<h2>Major ETFs</h2><div class="mean">ETFs are baskets you can buy like one stock: SPY = whole S&amp;P 500, QQQ = Nasdaq-100 tech-heavy, TLT = long-term government bonds, HYG = risky company bonds.</div>
+<div class="grid" id="etfs" style="margin-top:10px"></div>
+
+<h2>WEI · World indices <span class="badge delayed">DELAYED</span></h2><div class="mean">Europe and Asia overnight tell you the global mood before US open. Asia down + Europe down usually means a soft US open.</div>
+<div class="strip" id="world" style="margin-top:10px"></div>
+<h2>FX · CMD · Currencies &amp; commodities <span class="badge delayed">DELAYED</span> <span class="badge live">CRYPTO LIVE</span></h2>
+<div class="mean">Copper is called "Dr Copper" because it senses industrial demand. Brent is the global oil price, WTI the US one. Live crypto below streams from Binance websocket.</div>
+<div class="grid" style="margin-top:10px"><div class="card" style="flex:2 1 520px"><div id="fxcmd"></div></div>
+<div class="card" style="flex:1 1 320px"><h3>Live crypto (Binance)</h3><div id="liveCrypto" class="big" style="font-size:20px">Connecting…</div><div class="mean">True real-time stream, free and keyless. Crypto trades 24/7, so it often shows risk mood when stock markets are shut.</div></div></div>
+<h2>GP · Live chart &amp; heatmap <span class="badge live">LIVE · TRADINGVIEW</span></h2>
+<div class="mean">Official TradingView free embeds — real-time for many symbols. Change symbol inside the chart.</div>
+<div class="grid" style="margin-top:10px"><div class="tvbox" style="flex:3 1 640px;min-height:480px" id="tvChart"></div>
+<div class="tvbox" style="flex:2 1 440px;min-height:480px" id="tvHeat"></div></div>
+<h2>Top movers (tracked large companies)</h2><div class="mean">Among ~30 mega-cap stocks we track — not the whole exchange (full-exchange movers need a paid feed).</div>
+<div class="grid" id="movers" style="margin-top:10px"></div>
+
+<h2>Money, commodities &amp; yields</h2><div class="mean">Dollar, euro, yen, bitcoin, and Treasury yields. Yields are the interest rate the US government pays; when the 10-year yield rises, borrowing gets dearer and growth/tech stocks usually suffer.</div>
+<div class="grid" style="margin-top:10px"><div class="card" style="flex:2 1 520px"><h3>Treasury yield curve</h3><div id="curve"></div><div class="mean">Normally longer loans pay more (curve rises to the right). An inverted curve (short rates above long) has historically warned of recession risk.</div></div>
+<div class="card" style="flex:2 1 520px"><div id="macro"></div></div></div>
+
+<p class="sub" id="foot" style="margin-top:26px"></p>
+</div>
+<div id="modal"><div id="modalBox"></div></div>
+<script>window.MARKET_API_KEY=''; // optional free Finnhub/TwelveData key for real-time US quotes
+let D=null,period='day';
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>v==null||isNaN(v)?'—':Number(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const pc=v=>v==null?'—':(v>=0?'+':'')+fmt(v)+'%';
+const cls=v=>v==null?'':v>=0?'up':'down';
+const vol=v=>v==null?'—':v>=1e9?fmt(v/1e9,2)+'B':v>=1e6?fmt(v/1e6,1)+'M':v>=1e3?fmt(v/1e3,0)+'K':fmt(v,0);
+function spark(hist,w=260,h=64,big=false){
+ if(!hist||hist.length<2)return '<div class="muted">chart unavailable</div>';
+ const vals=hist.map(x=>x[1]),mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;
+ const pts=hist.map((x,i)=>`${(i/(hist.length-1)*w).toFixed(1)},${(h-4-(x[1]-mn)/rg*(h-8)).toFixed(1)}`).join(' ');
+ const col=vals[vals.length-1]>=vals[0]?'#2fbf71':'#ff5c5c';
+ return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="height:${big?260:64}px"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${big?2.5:2}"/></svg>
+ <div class="sub">${new Date(hist[0][0]*1000).toLocaleDateString()} → ${new Date(hist[hist.length-1][0]*1000).toLocaleDateString()} · low ${fmt(mn)} · high ${fmt(mx)}</div>`;
+}
+function card(x){
+ if(x.unavailable)return `<div class="card"><h3>${x.name}</h3><div class="muted">data unavailable</div></div>`;
+ const bs=x.buyShare;
+ return `<div class="card click" onclick="expandInst('${x.symbol.replace(/'/g,"")}')">
+ <h3>${x.name} <span class="muted">${x.symbol}</span></h3>
+ <div class="big">${fmt(x.price)}</div>
+ <div><span class="pill ${cls(x.day)}">Day ${pc(x.day)}</span><span class="pill ${cls(x.week)}">Week ${pc(x.week)}</span><span class="pill ${cls(x.month)}">Month ${pc(x.month)}</span></div>
+ ${spark(x.history)}
+ <div class="sub">Volume ${vol(x.volume)} (${x.volVsAvg?fmt(x.volVsAvg,2)+'× average':'—'}) · Velocity ${x.velocity==null?'—':fmt(x.velocity,2)} · RSI ${x.rsi==null?'—':fmt(x.rsi,0)}</div>
+ ${bs==null?'':`<div class="sub">Buyers vs sellers (20-day up-volume proxy): <b class="up">${fmt(bs,0)}% buyers</b> / <b class="down">${fmt(100-bs,0)}% sellers</b></div><div class="bar"><i style="width:${bs}%"></i></div>`}
+ <div class="sub">Trend: ${x.ma50dist==null?'—':pc(x.ma50dist)+' vs 50-day avg'} · ${x.fromHi52==null?'—':pc(x.fromHi52)+' from 52-week high'}</div></div>`;
+}
+function findInst(sym){for(const g in D.groups){const f=D.groups[g].find(x=>x.symbol===sym);if(f)return f}return null}
+function showModal(html){$('modalBox').innerHTML=html+'<p><button onclick="hideModal()">Close</button></p>';$('modal').style.display='flex'}
+function hideModal(){$('modal').style.display='none'}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')hideModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideModal()});
+function expandInst(sym){const x=findInst(sym);if(!x)return;
+ showModal(`<h2 style="margin-top:0">${x.name} (${x.symbol})</h2><div class="big">${fmt(x.price)}</div>
+ <p>Day <b class="${cls(x.day)}">${pc(x.day)}</b> · Week <b class="${cls(x.week)}">${pc(x.week)}</b> · Month <b class="${cls(x.month)}">${pc(x.month)}</b> · 3 months <b class="${cls(x.qtr)}">${pc(x.qtr)}</b></p>
+ ${spark(x.history,900,260,true)}
+ <table><tr><td>Volume today</td><td>${vol(x.volume)} (${x.volVsAvg?fmt(x.volVsAvg,2)+'× its 20-day average':'—'})</td></tr>
+ <tr><td>Buyers vs sellers proxy</td><td>${x.buyShare==null?'—':fmt(x.buyShare,0)+'% of 20-day volume on up-days'}</td></tr>
+ <tr><td>Velocity</td><td>${x.velocity==null?'—':fmt(x.velocity,2)+' (1 = normal speed; above 1.5 = unusually fast move)'}</td></tr>
+ <tr><td>RSI (14-day)</td><td>${x.rsi==null?'—':fmt(x.rsi,0)+' (above 70 stretched hot, below 30 washed out)'}</td></tr>
+ <tr><td>Vs 50-day / 200-day average</td><td>${pc(x.ma50dist)} / ${pc(x.ma200dist)}</td></tr>
+ <tr><td>52-week range</td><td>${fmt(x.lo52)} – ${fmt(x.hi52)} (${pc(x.fromHi52)} from high)</td></tr></table>`);}
+function expandComp(i){const c=D.fearGreed.components[i];
+ showModal(`<h2 style="margin-top:0">${c.title}</h2><div class="muted">${c.sub}</div>
+ <p class="big">${c.score==null?'—':Math.round(c.score)} / 100</p><p>${c.value}</p>${spark(c.series,900,260,true)}
+ <p class="mean">${c.meaning}</p><p class="sub">Source: ${c.source}</p>`);}
+function gaugeSVG(v){
+ const a=Math.PI-(v/100)*Math.PI, x=150+120*Math.cos(a), y=150-120*Math.sin(a);
+ const col=v<25?'#ff5c5c':v<45?'#ff8a5c':v<55?'#ffb020':v<75?'#7ed957':'#2fbf71';
+ return `<svg viewBox="0 0 300 170"><path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="#26375a" stroke-width="22"/>
+ <path d="M30 150 A120 120 0 0 1 ${x} ${y}" fill="none" stroke="${col}" stroke-width="22"/>
+ <text x="150" y="132" text-anchor="middle" font-size="52" font-weight="800" fill="${col}">${v}</text>
+ <text x="34" y="168" font-size="13" fill="#9db0cc">Extreme fear</text><text x="212" y="168" font-size="13" fill="#9db0cc">Extreme greed</text></svg>`;
+}
+function signals(){
+ const g=s=>findInst(s), out=[];
+ const es=g('ES=F'),oil=g('CL=F'),xle=g('XLE'),tnx=g('^TNX'),xlk=g('XLK'),dxy=g('DX-Y.NYB'),gold=g('GC=F'),vix=g('^VIX'),hyg=g('HYG'),spy=g('SPY'),btc=g('BTC-USD');
+ const add=(t,read,why)=>out.push(`<div class="card"><h3>${t}</h3><div class="big" style="font-size:21px">${read}</div><p class="mean">${why}</p></div>`);
+ if(es)add('Futures → stock market open',`S&P futures <span class="${cls(es.day)}">${pc(es.day)}</span>`,`Futures trade overnight. ${es.day>=0?'Positive futures usually mean stocks open higher':'Negative futures usually mean stocks open lower'} — overnight news is already priced in before 9:30am ET.`);
+ if(oil&&xle)add('Oil → energy & airlines',`Oil <span class="${cls(oil.day)}">${pc(oil.day)}</span> · Energy sector <span class="${cls(xle.day)}">${pc(xle.day)}</span>`,`Oil up helps energy companies' profits but raises fuel costs for airlines, trucking and consumers — so it can lift one sector while squeezing others and feeding inflation.`);
+ if(tnx&&xlk)add('Bond yields → tech / growth',`10Y yield ${fmt(tnx.price)}% (<span class="${cls(tnx.day)}">${pc(tnx.day)}</span>) · Tech <span class="${cls(xlk.day)}">${pc(xlk.day)}</span>`,`Higher yields make safe bonds more attractive and borrowing dearer. Tech/growth stocks, valued on future profits, usually fall when yields jump.`);
+ if(dxy)add('US dollar → multinationals & commodities',`Dollar index ${fmt(dxy.price)} (<span class="${cls(dxy.day)}">${pc(dxy.day)}</span>)`,`A stronger dollar makes US exports pricier and cuts the dollar value of overseas profits; commodities priced in dollars (oil, gold) often fall. A weaker dollar does the reverse.`);
+ if(gold&&vix)add('Gold + VIX → fear mood',`Gold <span class="${cls(gold.day)}">${pc(gold.day)}</span> · VIX ${fmt(vix.price,1)} (<span class="${cls(vix.day)}">${pc(vix.day)}</span>)`,`Gold rising with VIX rising = investors seeking safety (fear). VIX falling while stocks rise = calm and confidence (greed).`);
+ if(hyg&&spy)add('Junk bonds → risk appetite',`HYG <span class="${cls(hyg.day)}">${pc(hyg.day)}</span> · SPY <span class="${cls(spy.day)}">${pc(spy.day)}</span>`,`Risky company bonds (HYG) falling while stocks hold up can be an early warning: bond investors often smell trouble first. Both rising together = healthy risk appetite.`);
+ if(btc)add('Bitcoin → speculative mood',`Bitcoin ${fmt(btc.price,0)} (<span class="${cls(btc.day)}">${pc(btc.day)}</span>)`,`Crypto is the most speculative corner. Bitcoin surging often matches risk-on mood in tech; sharp crypto drops can spill into growth stocks.`);
+ return out.join('');
+}
+function render(){
+ $('updated').textContent='Last updated '+new Date(D.updated).toLocaleString()+' · page polls every 60 seconds · data refreshes itself every 5 minutes via GitHub Actions (free-feed delay labelled per panel)';
+ $('foot').textContent=D.note+' Buyers/sellers is an up-volume proxy (real order flow is paid). Fear & Greed is our gauge from free components, not CNN official.';
+ $('indices').innerHTML=D.groups.indices.map(x=>`<div class="card click" onclick="expandInst('${x.symbol}')"><h3>${x.name}</h3><div class="big" style="font-size:23px">${fmt(x.price)}</div><div class="${cls(x.day)}"><b>${pc(x.day)}</b> today</div><div class="sub">Week ${pc(x.week)} · Month ${pc(x.month)}</div></div>`).join('');
+ $('news').innerHTML=D.news.slice(0,12).map(n=>`<li><a href="${n.link}" target="_blank" rel="noopener">${n.title}</a><div class="sub">${n.source} · ${n.time}</div>${n.desc?`<div class="mean">${n.desc}</div>`:''}</li>`).join('')||'<li>News unavailable right now.</li>';
+ const fg=D.fearGreed; $('fgNote').textContent=fg.note;
+ $('gauge').innerHTML=(fg.gauge==null?'<div class="muted">Gauge unavailable</div>':gaugeSVG(fg.gauge)+`<div class="big" style="font-size:24px">${fg.label}</div>`)+'<p class="mean">0 = everyone scared, 100 = everyone greedy. Extremes often mean the crowd has gone too far one way.</p>';
+ $('fgComps').innerHTML=fg.components.map((c,i)=>`<div class="card click" style="margin:8px 0" onclick="expandComp(${i})"><b>${c.title}</b> <span class="muted">${c.sub}</span>
+   <span style="float:right" class="big" >${c.score==null?'—':Math.round(c.score)}</span><div>${c.value}</div>
+   <div class="bar"><i style="width:${c.score||0}%;background:${c.score<45?'#ff5c5c':c.score<55?'#ffb020':'#2fbf71'}"></i></div>
+   <div class="mean">${c.meaning}</div></div>`).join('');
+ $('signals').innerHTML=signals();
+ const imp=D.news.filter(n=>n.impact).slice(0,8);
+ $('impact').innerHTML=imp.length?imp.map(n=>{const i=n.impact;const col=i.direction==='UP'?'#2fbf71':i.direction==='DOWN'?'#ff5c5c':'#ffb020';
+  return `<div class="card" style="flex:1 1 380px"><span class="badge" style="background:${col};color:#000">${i.direction} · ${i.direction==='DOWN'?i.downProb:i.upProb}%</span> <span class="pill">${i.event}</span>
+  <div style="margin:8px 0"><a href="${n.link}" target="_blank" rel="noopener"><b>${n.title}</b></a><div class="sub">${n.source} · ${n.time}</div></div>
+  <div class="bar"><i style="width:${i.upProb}%;background:#2fbf71"></i></div><div class="sub">Up ${i.upProb}% / Down ${i.downProb}% · Affects: ${i.affected.join('; ')}</div>
+  <p class="mean">${i.reason}</p><p class="sub">${i.note}</p></div>`}).join(''):'<div class="card">No market-moving event headlines detected in the current feed.</div>';
+ const stripCard=x=>`<div class="card click" onclick="expandInst('${x.symbol}')"><h3>${x.name}</h3><div class="big" style="font-size:23px">${fmt(x.price)}</div><div class="${cls(x.day)}"><b>${pc(x.day)}</b> today</div><div class="sub">Week ${pc(x.week)} · Month ${pc(x.month)}</div></div>`;
+ $('world').innerHTML=(D.groups.world||[]).map(stripCard).join('');
+ $('fxcmd').innerHTML='<table><tr><th></th><th>Price</th><th>Day</th><th>Week</th><th>Month</th></tr>'+[...(D.groups.fxcmd||[]),...D.groups.macro.slice(0,3)].map(x=>`<tr><td><a href="#" onclick="expandInst('${x.symbol}');return false">${x.name}</a></td><td>${fmt(x.price,4)}</td><td class="${cls(x.day)}">${pc(x.day)}</td><td class="${cls(x.week)}">${pc(x.week)}</td><td class="${cls(x.month)}">${pc(x.month)}</td></tr>`).join('')+'</table>';
+ const y10=findInst('^TNX'),y2=findInst('2YY=F');
+ if(y10&&y2)$('curve').innerHTML+=`<div class="sub">2s10s spread (10Y − 2Y): <b>${fmt(y10.price-y2.price)} pts</b> — negative (inverted) has historically warned of recession risk; turning positive again after inversion is watched closely.</div>`;
+ const secs=[...D.groups.sectors].sort((a,b)=>(b[period]||-999)-(a[period]||-999));
+ $('heat').innerHTML=secs.map(x=>{const v=x[period]||0;const bg=v>=0?`rgba(47,191,113,${Math.min(.85,.18+Math.abs(v)/6)})`:`rgba(255,92,92,${Math.min(.85,.18+Math.abs(v)/6)})`;
+   return `<div style="background:${bg}" onclick="expandInst('${x.symbol}')"><b>${x.name}</b><div class="big" style="font-size:22px">${pc(v)}</div><div class="sub" style="color:#e8eef8">${x.symbol} · vol ${vol(x.volume)}</div></div>`}).join('');
+ $('sectors').innerHTML=secs.map(card).join('');
+ $('futures').innerHTML=D.groups.futures.map(card).join('');
+ $('etfs').innerHTML=D.groups.etfs.map(card).join('');
+ const mv=(t,arr)=>`<div class="card"><h3>${t}</h3><table>${arr.map(s=>`<tr><td><a href="#" onclick="expandInst('${s.symbol}');return false">${s.symbol}</a></td><td>${fmt(s.price)}</td><td class="${cls(s.day)}">${pc(s.day)}</td><td>${vol(s.volume)}</td></tr>`).join('')}</table></div>`;
+ $('movers').innerHTML=mv('Top gainers today',D.movers.gainers)+mv('Top losers today',D.movers.losers)+mv('Most active (volume)',D.movers.active);
+ const yields=[['^IRX','13-week'],['^FVX','5-year'],['^TNX','10-year'],['^TYX','30-year']].map(([s,l])=>({l,x:findInst(s)})).filter(o=>o.x);
+ $('curve').innerHTML=spark(yields.map((o,i)=>[i,o.x.price]),520,150)+'<div class="sub">'+yields.map(o=>`${o.l}: <b>${fmt(o.x.price)}%</b>`).join(' · ')+'</div>';
+ $('macro').innerHTML='<table><tr><th></th><th>Price</th><th>Day</th><th>Week</th><th>Month</th></tr>'+
+   D.groups.macro.map(x=>`<tr><td><a href="#" onclick="expandInst('${x.symbol}');return false">${x.name}</a></td><td>${fmt(x.price)}</td><td class="${cls(x.day)}">${pc(x.day)}</td><td class="${cls(x.week)}">${pc(x.week)}</td><td class="${cls(x.month)}">${pc(x.month)}</td></tr>`).join('')+'</table>';
+}
+document.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{period=b.dataset.p;document.querySelectorAll('button[data-p]').forEach(x=>x.classList.toggle('on',x===b));render()});
+async function load(){try{const r=await fetch('markets-data.json?t='+Date.now());D=await r.json();render()}catch(e){$('updated').textContent='Data unavailable right now — will retry automatically.'}}
+load();setInterval(load,60*1000);
+// TradingView official free embeds (real-time for many symbols)
+function tv(id,src,cfg){const s=document.createElement('script');s.src=src;s.async=true;s.innerHTML=JSON.stringify(cfg);$(id).appendChild(s)}
+tv('ticker','https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js',{symbols:[{proName:'FOREXCOM:SPXUSD',title:'S&P 500'},{proName:'FOREXCOM:NSXUSD',title:'Nasdaq'},{proName:'FOREXCOM:DJI',title:'Dow'},{proName:'TVC:VIX',title:'VIX'},{proName:'TVC:GOLD',title:'Gold'},{proName:'TVC:USOIL',title:'Oil'},{proName:'BITSTAMP:BTCUSD',title:'Bitcoin'},{proName:'FX:EURUSD',title:'EUR/USD'}],colorTheme:'dark',isTransparent:true,displayMode:'adaptive',locale:'en'});
+tv('tvChart','https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js',{symbol:'AMEX:SPY',interval:'15',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,autosize:true});
+tv('tvHeat','https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js',{exchanges:[],dataSource:'SPX500',grouping:'sector',blockSize:'market_cap_basic',blockColor:'change',locale:'en',colorTheme:'dark',hasTopBar:true,isDataSetEnabled:true,isZoomEnabled:true,hasSymbolTooltip:true});
+// Binance live crypto websocket (keyless, real-time)
+try{const ws=new WebSocket('wss://stream.binance.com:9443/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker');const px={};
+ws.onmessage=e=>{const d=JSON.parse(e.data).data;px[d.s]=parseFloat(d.c);
+ $('liveCrypto').innerHTML=Object.entries(px).map(([s,v])=>`${s.replace('USDT','')} <span style="color:#ffb020">$${v.toLocaleString(undefined,{maximumFractionDigits:0})}</span>`).join('<br>')+'<div class="sub">streaming live · '+new Date().toLocaleTimeString()+'</div>'};
+ws.onerror=()=>{$('liveCrypto').textContent='Live stream unavailable right now.'}}catch(e){}
+</script>
+</body></html>
