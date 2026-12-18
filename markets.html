@@ -29,7 +29,7 @@ h1{color:#92400e;letter-spacing:1px;text-transform:uppercase}
 h2{color:#1d4ed8;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #f59e0b;padding-bottom:4px}
 .big,td,.pill{font-family:Consolas,'SF Mono',monospace}
 .badge{font-size:11px;font-weight:800;padding:2px 7px;border-radius:3px;vertical-align:middle}
-.live{background:#dcfce7;color:#166534}.delayed{background:#fef3c7;color:#92400e}.eod{background:#e5e7eb;color:#374151}
+.live{background:#dcfce7;color:#166534}.delayed{background:#fef3c7;color:#92400e}.eod{background:#e5e7eb;color:#374151}.s30{background:#dbeafe;color:#1e40af}.m5{background:#ede9fe;color:#5b21b6}.stream{background:#ccfbf1;color:#115e59}
 .tvbox{background:#ffffff;border:1px solid #c9d6ea;border-radius:6px;overflow:hidden}
 @keyframes flashUp{0%{background:rgba(47,191,113,.55)}100%{background:transparent}}
 @keyframes flashDn{0%{background:rgba(255,92,92,.55)}100%{background:transparent}}
@@ -46,18 +46,18 @@ if(!s||!s.email){window.location.href='login.html';}})();
 <div class="sub"><a href="dashboard.html">&larr; Back to store dashboard</a></div>
 <h1>Stock Market Dashboard</h1>
 <div class="tvbox" id="ticker"></div>
-<div class="sub" style="margin:8px 0"><span class="badge live">LIVE</span> TradingView embeds + Binance crypto websocket &nbsp; <span class="badge delayed">DELAYED</span> Yahoo-sourced panels (some exchanges ~15 min; futures near-live) &nbsp; <span class="badge eod">EOD</span> breadth / put-call (after close). Free feeds are not tick-by-tick real-time — labels show exactly what each panel is.</div>
+<div class="sub" style="margin:8px 0"><b>Badge rule — LIVE means ticking every second, nothing else gets called live:</b> <span class="badge live">LIVE · 1s</span> crypto stream (Binance.US / Coinbase websocket) &nbsp; <span class="badge stream">STREAMING</span> TradingView widgets (tick as trades print while that market is open) &nbsp; <span class="badge s30">10s</span> our price panels, pulled every 10 seconds (some exchange index values can lag) &nbsp; <span class="badge m5">5 MIN</span> news &nbsp; <span class="badge eod">END OF DAY</span> breadth / put-call / Fear &amp; Greed (after close, as-of time shown).</div>
 <div class="sub" id="updated">Loading market data…</div>
 <div id="clockLine">Market clock loading…</div>
 <div class="sub" id="pullLine">Self-pulling data: connecting…</div>
 <div class="sub" id="streamLine">Live price stream: connecting…</div>
-<div class="sub">Sources combined for live coverage: <b>TradingView</b> live widgets (ticker, chart, heatmaps, overview, forex, crypto, calendar, technical gauge) · <b>Binance</b> websocket (crypto, tick-by-tick) · <b>Yahoo Finance</b> streamer + polling (our panels) · <b>CNBC / MarketWatch / Seeking Alpha</b> news feeds · <b>thetrading.tools</b> breadth &amp; put/call (end of day). Each panel is badged LIVE / DELAYED / EOD for exactly what its feed is.</div>
+<div class="sub">Sources combined: <b>Binance.US + Coinbase</b> websockets (crypto, every second) · <b>TradingView</b> streaming widgets + scanner pull every 10 seconds (our price panels) · <b>CNBC / MarketWatch / Bloomberg / Investing.com / Federal Reserve</b> news every 5 minutes · <b>thetrading.tools</b> breadth &amp; put/call (end of day). Each panel badge says exactly how often it updates.</div>
 <div class="sub">Free data, may be delayed. Not financial advice. Every section has a plain-English “what this means” note. Click any card/chart to expand it; click outside to go back.</div>
 
-<h2>Market at a glance</h2><div class="mean">The big indexes and the VIX fear gauge. Green = up today, red = down.</div>
+<h2>Market at a glance <span class="badge s30">10s</span></h2><div class="mean">The big indexes and the VIX fear gauge. Green = up today, red = down.</div>
 <div class="strip" id="indices" style="margin-top:10px"></div>
 
-<h2>Top news that can move stocks</h2><div class="mean">Headlines from CNBC and MarketWatch. News about interest rates, inflation, jobs, oil and big companies usually moves the whole market, not just one stock.</div>
+<h2>Top news that can move stocks <span class="badge m5">5 MIN</span></h2><div class="mean">Headlines from CNBC, MarketWatch, Bloomberg and Investing.com, pulled every 5 minutes. News about interest rates, inflation, jobs, oil and big companies usually moves the whole market, not just one stock.</div>
 <div class="grid" style="margin-top:10px"><div class="card" style="flex:2 1 520px"><ul class="news" id="news"></ul></div>
 <div class="card" style="flex:1 1 320px"><h3>Events to watch</h3><div class="mean">These scheduled reports move markets most. (Standing watch-list; dated live events are in the Economic Calendar panel further down.)</div>
 <ul><li><b>Federal Reserve rate decisions &amp; speeches</b> — rates up usually pressure stocks, especially tech.</li>
@@ -66,63 +66,71 @@ if(!s||!s.email){window.location.href='login.html';}})();
 <li><b>Big tech earnings</b> (Apple, Microsoft, Nvidia…) — they are so large they move the whole index.</li>
 <li><b>Oil supply news / OPEC</b> — oil jumps help energy stocks, hurt airlines and consumers.</li></ul></div></div>
 
-<h2>News impact — likely direction &amp; probability <span class="badge delayed">MODEL ESTIMATE</span></h2>
+<h2>News impact — likely direction &amp; probability <span class="badge m5">MODEL ESTIMATE · 5 MIN</span></h2>
 <div class="mean">When market-moving news hits, the move often builds as it spreads. This panel scores each headline by event type (CEO exit, earnings beat/miss, Fed, inflation, tariffs, war…) against historical patterns: likely UP or DOWN, probability, who it affects, and why. <b>An estimate, not a guarantee</b> — if the news was already expected, markets can do the opposite.</div>
 <div class="grid" id="impact" style="margin-top:10px"></div>
 
 
-<h2>FED · Federal Reserve <span class="badge delayed">OFFICIAL RELEASES</span></h2>
+<h2>FED · Federal Reserve <span class="badge m5">OFFICIAL · 5 MIN</span> <span class="badge eod">REACTION: END OF DAY</span></h2>
 <div class="mean">The Fed sets US interest rates — the single biggest driver of the whole stock market. Official headlines, speeches, the current rate, next decision, and how the market actually reacted last time.</div>
 <div id="fedPanel" style="margin-top:10px"><div class="card">Loading Fed data…</div></div>
 
-<h2>Fear &amp; Greed gauge</h2><div class="mean" id="fgNote"></div>
+<h2>Fear &amp; Greed gauge <span class="badge eod">END OF DAY</span> <span class="sub" id="fgAsOf"></span></h2><div class="mean" id="fgNote"></div>
 <div class="grid" style="margin-top:10px"><div class="card" style="flex:1 1 340px;text-align:center" id="gauge"></div>
 <div class="card" style="flex:3 1 620px"><h3>The 7 ingredients</h3><div class="mean">Modelled on CNN's Fear &amp; Greed components, built from free data. Each scores 0 (extreme fear) to 100 (extreme greed). Click one for its chart.</div><div id="fgComps"></div></div></div>
 
-<h2>Cross-market signals — what affects what, and why</h2><div class="mean">Markets push each other. Each card shows today's live reading and the plain reason it matters.</div>
+<h2>Cross-market signals — what affects what, and why <span class="badge s30">10s</span></h2><div class="mean">Markets push each other. Each card shows the latest reading (10-second pull) and the plain reason it matters.</div>
 <div class="grid" id="signals" style="margin-top:10px"></div>
 
-<h2>Sectors</h2>
+<h2>Sectors <span class="badge s30">10s</span></h2>
 <div style="margin:8px 0"><button data-p="day" class="on">Daily</button> <button data-p="week">Weekly</button> <button data-p="month">Monthly</button></div>
 <div class="mean">The 11 S&amp;P 500 sectors (SPDR ETFs). <b>Buyers vs sellers</b> is a proxy: share of the last 20 days' volume that happened on up-days (real order-flow buyer/seller data is paid). <b>Velocity</b> = how fast price is moving vs its normal daily move (above 1 = unusually fast). <b>RSI</b> above 70 = stretched hot, below 30 = washed out.</div>
 <div class="heat" id="heat" style="margin:12px 0"></div>
 <div class="grid" id="sectors"></div>
 
-<h2>Futures</h2><div class="mean">Futures trade almost 24 hours, so before the 9:30am ET open they show where stocks are likely to open. Oil/gold/silver/gas futures are the commodity prices themselves.</div>
+<h2>Futures <span class="badge s30">10s</span></h2><div class="mean">Futures trade almost 24 hours, so before the 9:30am ET open they show where stocks are likely to open. Oil/gold/silver/gas futures are the commodity prices themselves.</div>
 <div class="grid" id="futures" style="margin-top:10px"></div>
 
-<h2>Major ETFs</h2><div class="mean">ETFs are baskets you can buy like one stock: SPY = whole S&amp;P 500, QQQ = Nasdaq-100 tech-heavy, TLT = long-term government bonds, HYG = risky company bonds.</div>
+<h2>Major ETFs <span class="badge s30">10s</span></h2><div class="mean">ETFs are baskets you can buy like one stock: SPY = whole S&amp;P 500, QQQ = Nasdaq-100 tech-heavy, TLT = long-term government bonds, HYG = risky company bonds.</div>
 <div class="grid" id="etfs" style="margin-top:10px"></div>
 
-<h2>WEI · World indices <span class="badge delayed">DELAYED</span></h2><div class="mean">Europe and Asia overnight tell you the global mood before US open. Asia down + Europe down usually means a soft US open.</div>
+<h2>WEI · World indices <span class="badge s30">10s</span></h2><div class="mean">Pulled every 10 seconds; some exchange index values themselves can lag a few minutes. Europe and Asia overnight tell you the global mood before US open. Asia down + Europe down usually means a soft US open.</div>
 <div class="strip" id="world" style="margin-top:10px"></div>
-<h2>FX · CMD · Currencies &amp; commodities <span class="badge delayed">DELAYED</span> <span class="badge live">CRYPTO LIVE</span></h2>
-<div class="mean">Copper is called "Dr Copper" because it senses industrial demand. Brent is the global oil price, WTI the US one. Live crypto below streams from Binance websocket.</div>
+<h2>FX · CMD · Currencies &amp; commodities <span class="badge s30">10s</span> <span class="badge live">CRYPTO LIVE · 1s</span></h2>
+<div class="mean">Copper is called "Dr Copper" because it senses industrial demand. Brent is the global oil price, WTI the US one. Currencies/commodities pull every 10 seconds; live crypto below streams every second from Binance.US/Coinbase.</div>
 <div class="grid" style="margin-top:10px"><div class="card" style="flex:2 1 520px"><div id="fxcmd"></div></div>
-<div class="card" style="flex:1 1 320px"><h3>Live crypto (Binance) <span class="badge live">LIVE</span></h3><div id="liveCrypto" class="big" style="font-size:20px">Connecting…</div><div class="mean">True real-time stream, free and keyless. Crypto trades 24/7, so it often shows risk mood when stock markets are shut.</div></div></div>
-<h2>GP · Live chart &amp; heatmap <span class="badge live">LIVE · TRADINGVIEW</span></h2>
-<div class="mean">Official TradingView free embeds — real-time for many symbols. Change symbol inside the chart.</div>
+<div class="card" style="flex:1 1 320px"><h3>Live crypto (Binance.US / Coinbase) <span class="badge live" id="cryptoBadge">LIVE · EVERY SECOND</span></h3><div id="liveCrypto" class="big" style="font-size:20px">Loading prices…</div><div class="mean">True per-second stream, free and keyless (Binance.com is blocked in the US, so this uses Binance.US + Coinbase). Crypto trades 24/7, so it often shows risk mood when stock markets are shut.</div></div></div>
+<h2>GP · Chart &amp; heatmap <span class="badge stream">STREAMING · TRADINGVIEW</span></h2>
+<div class="mean">Official TradingView free embeds — they tick as trades print while the market is open (still when it is shut). Change symbol inside the chart.</div>
 <div class="grid" style="margin-top:10px"><div class="tvbox" style="flex:3 1 640px;min-height:480px" id="tvChart"></div>
 <div class="tvbox" style="flex:2 1 440px;min-height:480px" id="tvHeat"></div></div>
-<h2>LIVE · Market overview, forex, crypto &amp; calendar <span class="badge live">LIVE · TRADINGVIEW</span></h2>
-<div class="mean">More official TradingView free embeds, streaming in your browser — real-time for many symbols. <b>Technical gauge</b> summarises buy/sell signals for SPY. <b>Economic calendar</b> shows dated US events (Fed, CPI, jobs) that can move the whole market. <b>Forex heatmap</b> shows which currencies are strong (green) or weak (red) against the others.</div>
+<h2>Streaming mini charts <span class="badge stream">STREAMING · TRADINGVIEW</span></h2>
+<div class="mean">TradingView mini charts tick as trades print while those markets are open — the fastest view of the big four.</div>
 <div class="grid" style="margin-top:10px">
-<div style="flex:2 1 560px"><p class="tvhead">Market overview <span class="badge live">LIVE</span></p><div class="tvbox" style="min-height:460px" id="tvOverview"></div></div>
-<div style="flex:1 1 340px"><p class="tvhead">Technical analysis · SPY <span class="badge live">LIVE</span></p><div class="tvbox" style="min-height:460px" id="tvTech"></div></div>
+<div class="tvbox" style="flex:1 1 340px;min-height:220px" id="tvMiniSpy"></div>
+<div class="tvbox" style="flex:1 1 340px;min-height:220px" id="tvMiniQqq"></div>
+<div class="tvbox" style="flex:1 1 340px;min-height:220px" id="tvMiniGold"></div>
+<div class="tvbox" style="flex:1 1 340px;min-height:220px" id="tvMiniOil"></div>
+</div>
+<h2>Market overview, forex, crypto &amp; calendar <span class="badge stream">STREAMING · TRADINGVIEW</span> <span class="badge live">CRYPTO LIVE · 1s</span></h2>
+<div class="mean">More official TradingView free embeds, streaming in your browser while those markets trade. <b>Technical gauge</b> summarises buy/sell signals for SPY. <b>Economic calendar</b> shows dated US events (Fed, CPI, jobs) that can move the whole market. <b>Forex heatmap</b> shows which currencies are strong (green) or weak (red) against the others.</div>
+<div class="grid" style="margin-top:10px">
+<div style="flex:2 1 560px"><p class="tvhead">Market overview <span class="badge stream">STREAMING</span></p><div class="tvbox" style="min-height:460px" id="tvOverview"></div></div>
+<div style="flex:1 1 340px"><p class="tvhead">Technical analysis · SPY <span class="badge stream">STREAMING</span></p><div class="tvbox" style="min-height:460px" id="tvTech"></div></div>
 </div>
 <div class="grid" style="margin-top:12px">
-<div style="flex:1 1 460px"><p class="tvhead">Forex cross rates <span class="badge live">LIVE</span></p><div class="tvbox" style="min-height:400px" id="tvFxCross"></div></div>
-<div style="flex:1 1 460px"><p class="tvhead">Forex heatmap <span class="badge live">LIVE</span></p><div class="tvbox" style="min-height:400px" id="tvFxHeat"></div></div>
+<div style="flex:1 1 460px"><p class="tvhead">Forex cross rates <span class="badge stream">STREAMING</span></p><div class="tvbox" style="min-height:400px" id="tvFxCross"></div></div>
+<div style="flex:1 1 460px"><p class="tvhead">Forex heatmap <span class="badge stream">STREAMING</span></p><div class="tvbox" style="min-height:400px" id="tvFxHeat"></div></div>
 </div>
 <div class="grid" style="margin-top:12px">
-<div style="flex:1 1 460px"><p class="tvhead">Crypto market <span class="badge live">LIVE</span></p><div class="tvbox" style="min-height:440px" id="tvCrypto"></div></div>
-<div style="flex:1 1 460px"><p class="tvhead">Economic calendar · US <span class="badge live">LIVE</span></p><div class="tvbox" style="min-height:440px" id="tvEvents"></div></div>
+<div style="flex:1 1 460px"><p class="tvhead">Crypto market <span class="badge live" id="cryptoBadge2">LIVE · EVERY SECOND</span></p><div class="card" style="min-height:440px"><div id="cryptoTable">Loading crypto prices…</div><div class="mean">Our own panel fed by the Binance.US/Coinbase per-second stream (the TradingView crypto screener rendered empty, so it was replaced). 24h % is versus 24 hours ago.</div></div></div>
+<div style="flex:1 1 460px"><p class="tvhead">Economic calendar · US <span class="badge eod">SCHEDULE</span></p><div class="tvbox" style="min-height:440px" id="tvEvents"></div></div>
 </div>
 
-<h2>Top movers (tracked large companies)</h2><div class="mean">Among ~30 mega-cap stocks we track — not the whole exchange (full-exchange movers need a paid feed).</div>
+<h2>Top movers (tracked large companies) <span class="badge s30">10s</span></h2><div class="mean">Among ~30 mega-cap stocks we track — not the whole exchange (full-exchange movers need a paid feed).</div>
 <div class="grid" id="movers" style="margin-top:10px"></div>
 
-<h2>Money, commodities &amp; yields</h2><div class="mean">Dollar, euro, yen, bitcoin, and Treasury yields. Yields are the interest rate the US government pays; when the 10-year yield rises, borrowing gets dearer and growth/tech stocks usually suffer.</div>
+<h2>Money, commodities &amp; yields <span class="badge s30">10s</span></h2><div class="mean">Dollar, euro, yen, bitcoin, and Treasury yields. Yields are the interest rate the US government pays; when the 10-year yield rises, borrowing gets dearer and growth/tech stocks usually suffer.</div>
 <div class="grid" style="margin-top:10px"><div class="card" style="flex:2 1 520px"><h3>Treasury yield curve</h3><div id="curve"></div><div class="mean">Normally longer loans pay more (curve rises to the right). An inverted curve (short rates above long) has historically warned of recession risk.</div></div>
 <div class="card" style="flex:2 1 520px"><div id="macro"></div></div></div>
 
@@ -260,7 +268,8 @@ function flashPrices(){
  });
 }
 function render(){
- $('updated').textContent='Last updated '+new Date(D.updated).toLocaleString()+' (saved snapshot: initial paint + end-of-day breadth) · prices/news pull live in your browser every 30s / 5 min; LIVE panels tick every second';
+ $('updated').textContent='Saved snapshot as of '+new Date(D.updated).toLocaleString()+' (initial paint + end-of-day breadth/Fear & Greed) · prices pull in your browser every 10s, news every 5 min, crypto ticks every second';
+ const fgA=$('fgAsOf'); if(fgA)fgA.textContent='as of '+new Date(D.updated).toLocaleString();
  $('foot').textContent=D.note+' Buyers/sellers is an up-volume proxy (real order flow is paid). Fear & Greed is our gauge from free components, not CNN official.';
  $('indices').innerHTML=D.groups.indices.map(x=>`<div class="card click" onclick="expandInst('${x.symbol}')"><h3>${x.name}</h3><div class="big" style="font-size:23px" data-sym="${x.symbol}" data-price="${x.price}">${fmt(x.price)}</div><div class="${cls(x.day)}"><b>${pc(x.day)}</b> today</div><div class="sub">Week ${pc(x.week)} · Month ${pc(x.month)}</div></div>`).join('');
  $('news').innerHTML=D.news.slice(0,12).map(n=>`<li><a href="${n.link}" target="_blank" rel="noopener">${n.title}</a><div class="sub">${n.source} · ${n.time}</div>${n.desc?`<div class="mean">${n.desc}</div>`:''}</li>`).join('')||'<li>News unavailable right now.</li>';
@@ -320,12 +329,12 @@ function marketClock(){
  const tok=new Date(now.toLocaleString('en-US',{timeZone:'Asia/Tokyo'})).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
  nextPoll=Math.max(0,nextPoll-1);
  const fc=$('fedCount'); if(fc&&D&&D.fed)fc.textContent=fedCountdown(D.fed.nextMeeting);
- $('clockLine').textContent=status+' · New York '+etStr+' ET · London '+lon+' · Tokyo '+tok+' · live prices pull every 30s, news every 5 min (changed prices flash green/red)';
+ $('clockLine').textContent=status+' · New York '+etStr+' ET · London '+lon+' · Tokyo '+tok+' · prices pull every 10s, news every 5 min, crypto every second (changed prices flash green/red)';
 }
 marketClock();setInterval(marketClock,1000);
 
 // ===== Client-side live pulling: page fetches sources directly, no Muse publishing needed =====
-// Prices: TradingView scanner API (CORS-enabled, real-time for many symbols) every 30s.
+// Prices: TradingView scanner API (CORS-enabled, real-time for many symbols) every 10s.
 // News: CNBC / MarketWatch / Bloomberg / Investing.com / Federal Reserve RSS via rss2json
 // (CORS-enabled) every 5 min, allorigins raw-XML fallback. Reuters discontinued public RSS.
 // markets-data.json = initial paint + fallback + end-of-day breadth/Fear&Greed/Fed-reaction only.
@@ -334,8 +343,8 @@ const TV_REV={}; Object.entries(TV_MAP).forEach(([k,v])=>TV_REV[v]=k);
 let pullStatus={prices:'connecting…',news:'connecting…'};
 function setPullLine(){
  const el=$('pullLine'); if(!el)return;
- el.innerHTML='<span class="badge live">SELF-PULLING</span> Prices: '+pullStatus.prices+' · News: '+pullStatus.news
-  +' · TradingView widgets + Binance stream direct · saved snapshot only for end-of-day breadth / Fear &amp; Greed / Fed reaction.';
+ el.innerHTML='<span class="badge s30">SELF-PULLING</span> Prices: '+pullStatus.prices+' · News: '+pullStatus.news
+  +' · TradingView widgets streaming + crypto every second · saved snapshot only for end-of-day breadth / Fear &amp; Greed / Fed reaction.';
 }
 async function pullPrices(){
  if(!D)return;
@@ -365,7 +374,7 @@ async function pullPrices(){
   pullStatus.prices='TradingView scanner, '+n+' symbols, pulled '+new Date().toLocaleTimeString();
   render();
  }catch(e){
-  pullStatus.prices='TradingView scanner blocked ('+e.message+') — showing saved snapshot prices, retrying every 30s';
+  pullStatus.prices='TradingView scanner blocked ('+e.message+') — showing saved snapshot prices, retrying every 10s';
  }
  setPullLine();
 }
@@ -456,6 +465,7 @@ function tv(id,src,cfg){const s=document.createElement('script');s.src=src;s.asy
 tv('ticker','https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js',{symbols:[{proName:'FOREXCOM:SPXUSD',title:'S&P 500'},{proName:'FOREXCOM:NSXUSD',title:'Nasdaq'},{proName:'FOREXCOM:DJI',title:'Dow'},{proName:'TVC:VIX',title:'VIX'},{proName:'TVC:GOLD',title:'Gold'},{proName:'TVC:USOIL',title:'Oil'},{proName:'BITSTAMP:BTCUSD',title:'Bitcoin'},{proName:'FX:EURUSD',title:'EUR/USD'}],colorTheme:'light',isTransparent:true,displayMode:'adaptive',locale:'en'});
 tv('tvChart','https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js',{symbol:'AMEX:SPY',interval:'15',theme:'light',style:'1',locale:'en',allow_symbol_change:true,autosize:true});
 tv('tvHeat','https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js',{exchanges:[],dataSource:'SPX500',grouping:'sector',blockSize:'market_cap_basic',blockColor:'change',locale:'en',colorTheme:'light',hasTopBar:true,isDataSetEnabled:true,isZoomEnabled:true,hasSymbolTooltip:true});
+[['tvMiniSpy','AMEX:SPY'],['tvMiniQqq','NASDAQ:QQQ'],['tvMiniGold','TVC:GOLD'],['tvMiniOil','TVC:USOIL']].forEach(([id,sym])=>tv(id,'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js',{symbol:sym,width:'100%',height:'220',locale:'en',dateRange:'1D',colorTheme:'light',isTransparent:true,autosize:true}));
 tv('tvOverview','https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js',{colorTheme:'light',dateRange:'1D',showChart:true,locale:'en',isTransparent:true,showSymbolLogo:false,showFloatingTooltip:false,width:'100%',height:'460',tabs:[
  {title:'Indices',symbols:[{s:'FOREXCOM:SPXUSD',d:'S&P 500'},{s:'FOREXCOM:NSXUSD',d:'Nasdaq 100'},{s:'FOREXCOM:DJI',d:'Dow Jones'},{s:'INDEX:RUT',d:'Russell 2000'},{s:'TVC:VIX',d:'VIX'}]},
  {title:'Futures',symbols:[{s:'CME_MINI:ES1!',d:'S&P Futures'},{s:'CME_MINI:NQ1!',d:'Nasdaq Futures'},{s:'NYMEX:CL1!',d:'Crude Oil'},{s:'COMEX:GC1!',d:'Gold'},{s:'COMEX:SI1!',d:'Silver'},{s:'NYMEX:NG1!',d:'Natural Gas'}]},
@@ -464,7 +474,6 @@ tv('tvOverview','https://s3.tradingview.com/external-embedding/embed-widget-mark
 tv('tvTech','https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js',{interval:'15m',width:'100%',height:'460',isTransparent:true,symbol:'AMEX:SPY',showIntervalTabs:true,displayMode:'single',locale:'en',colorTheme:'light'});
 tv('tvFxCross','https://s3.tradingview.com/external-embedding/embed-widget-forex-cross-rates.js',{width:'100%',height:'400',currencies:['USD','EUR','JPY','GBP','CHF','AUD','CAD','NZD','CNY'],isTransparent:true,colorTheme:'light',locale:'en'});
 tv('tvFxHeat','https://s3.tradingview.com/external-embedding/embed-widget-forex-heat-map.js',{width:'100%',height:'400',currencies:['USD','EUR','JPY','GBP','CHF','AUD','CAD','NZD','CNY'],isTransparent:true,colorTheme:'light',locale:'en'});
-tv('tvCrypto','https://s3.tradingview.com/external-embedding/embed-widget-crypto-mkt-screener.js',{width:'100%',height:'440',defaultColumn:'overview',screener_type:'crypto_mkt',displayCurrency:'USD',colorTheme:'light',locale:'en',isTransparent:true});
 tv('tvEvents','https://s3.tradingview.com/external-embedding/embed-widget-events.js',{width:'100%',height:'440',colorTheme:'light',isTransparent:true,locale:'en',countryFilter:'us',importanceFilter:'0,1'});
 // Yahoo Finance live streamer (client-side websocket; near-live, some exchanges delayed).
 // Graceful fallback: if the stream is blocked, panels keep 15s polling of markets-data.json.
@@ -504,7 +513,7 @@ function startYahooStream(){
   yahooWs=new WebSocket('wss://streamer.finance.yahoo.com/');
   let got=false;
   yahooWs.onopen=()=>{yahooWs.send(JSON.stringify({subscribe:syms}));
-   setStream('<span class="badge live">STREAM</span> Yahoo live streamer connected — our price panels tick as trades print (near-live; some exchanges delayed by the feed itself).')};
+   setStream('<span class="badge stream">STREAMING</span> Yahoo streamer connected — price panels tick as trades print between 10-second pulls (some exchanges delayed by the feed itself).')};
   yahooWs.onmessage=e=>{
    try{const m=typeof e.data==='string'?JSON.parse(e.data):null;
     const payload=m&&m.message?m.message:e.data;
@@ -512,22 +521,84 @@ function startYahooStream(){
     if(q.id&&q.price){got=true;tickPrice(q.id,q.price)}
    }catch(err){}
   };
-  yahooWs.onerror=()=>{if(!got)setStream('<span class="badge delayed">POLLING</span> Yahoo streamer blocked by the browser/feed — price panels refresh by 15-second polling instead (summary data itself updates about every 15 minutes). TradingView + Binance panels still tick every second.')};
-  yahooWs.onclose=()=>{if(got)setStream('<span class="badge delayed">POLLING</span> Yahoo streamer disconnected — 15-second polling fallback active. TradingView + Binance panels still tick every second.');yahooTried=false;setTimeout(startYahooStream,60000)};
- }catch(e){setStream('<span class="badge delayed">POLLING</span> Live streamer unavailable — 15-second polling fallback active.')}
+  yahooWs.onerror=()=>{if(!got)setStream('<span class="badge s30">10s</span> Yahoo streamer blocked by the browser/feed — price panels update on the 10-second TradingView scanner pull. Crypto still ticks every second.')};
+  yahooWs.onclose=()=>{if(got)setStream('<span class="badge s30">10s</span> Yahoo streamer disconnected — price panels update on the 10-second pull. Crypto still ticks every second.');yahooTried=false;setTimeout(startYahooStream,60000)};
+ }catch(e){setStream('<span class="badge s30">10s</span> Yahoo streamer unavailable — price panels update on the 10-second pull.')}
 }
 // start streamer once data (symbol list) is in; load() re-renders, streamer keeps ticking prices between polls
-const _load=load;let _pullStarted=false;function startPull(){if(!_pullStarted&&D){_pullStarted=true;pullPrices();pullNews();setInterval(pullPrices,30000);setInterval(pullNews,300000);}}load=async function(){await _load();startYahooStream();startPull();};if(D){startYahooStream();startPull();}else{const _pw=setInterval(()=>{if(D){clearInterval(_pw);startYahooStream();startPull();}},500);}
-// Binance live crypto websocket (keyless, real-time)
-try{const coins=['BTC','ETH','SOL','BNB','XRP','DOGE','ADA','LINK'];
-const ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+coins.map(c=>c.toLowerCase()+'usdt@miniTicker').join('/'));
-const px={},tickDir={};
-ws.onmessage=e=>{const d=JSON.parse(e.data).data;const sym=d.s.replace('USDT','');const c=parseFloat(d.c),o=parseFloat(d.o);
- if(px[sym]&&c!==px[sym].c)tickDir[sym]=c>px[sym].c?'#2fbf71':'#ff5c5c';
- px[sym]={c:c,pct:o?((c-o)/o*100):0};
- $('liveCrypto').innerHTML=coins.filter(k=>px[k]).map(k=>{const v=px[k];
-  return `${k} <span style="color:${tickDir[k]||'#b45309'}">$${v.c.toLocaleString(undefined,{maximumFractionDigits:v.c<10?4:v.c<1000?2:0})}</span> <span class="${cls(v.pct)}" style="font-size:15px">${pc(v.pct)} 24h</span>`}).join('<br>')
-  +'<div class="sub">streaming live · '+new Date().toLocaleTimeString()+'</div>'};
-ws.onerror=()=>{$('liveCrypto').textContent='Live stream unavailable right now.'}}catch(e){}
+const _load=load;let _pullStarted=false;function startPull(){if(!_pullStarted&&D){_pullStarted=true;pullPrices();pullNews();setInterval(pullPrices,10000);setInterval(pullNews,300000);}}load=async function(){await _load();startYahooStream();startPull();};if(D){startYahooStream();startPull();}else{const _pw=setInterval(()=>{if(D){clearInterval(_pw);startYahooStream();startPull();}},500);}
+// Live crypto, every second: Coinbase websocket (Binance.com is geo-blocked in the US —
+// HTTP 451 — which is why the old panel showed no prices). REST seed so prices paint
+// immediately, REST fallback every 5s if the socket drops; badge tells the truth.
+(function(){
+const coins=['BTC','ETH','SOL','XRP','DOGE','ADA','LINK','AVAX'];
+const px={},tickDir={};let mode='loading',lastMsg=0;
+const priceFmt=v=>'$'+v.toLocaleString(undefined,{maximumFractionDigits:v<1?4:v<10?3:v<1000?2:0});
+function setBadges(){
+ const t=mode==='ws'?'LIVE · EVERY SECOND':mode==='rest'?'REST · 5s FALLBACK':'CONNECTING';
+ const c=mode==='ws'?'badge live':'badge delayed';
+ ['cryptoBadge','cryptoBadge2'].forEach(id=>{const el=$(id);if(el){el.textContent=t;el.className=c}});
+}
+function renderCrypto(){
+ const have=coins.filter(k=>px[k]);
+ if(!have.length)return;
+ const stamp=(mode==='ws'?'streaming every second · ':'fallback pull every 5s · ')+new Date().toLocaleTimeString();
+ $('liveCrypto').innerHTML=have.map(k=>{const v=px[k];
+  return `${k} <span style="color:${tickDir[k]||'#b45309'}">${priceFmt(v.c)}</span> <span class="${cls(v.pct)}" style="font-size:15px">${pc(v.pct)} 24h</span>`}).join('<br>')
+  +'<div class="sub">'+stamp+'</div>';
+ const ct=$('cryptoTable');
+ if(ct)ct.innerHTML='<table><tr><th>Coin</th><th>Price</th><th>24h %</th><th>24h volume ($, exchange)</th></tr>'
+  +have.map(k=>{const v=px[k];
+   return `<tr><td><b>${k}</b>-USD</td><td style="color:${tickDir[k]||'inherit'}"><b>${priceFmt(v.c)}</b></td><td class="${cls(v.pct)}">${pc(v.pct)}</td><td>${v.vol?vol(v.vol*v.c):'—'}</td></tr>`}).join('')
+  +'</table><div class="sub" style="margin-top:8px">'+stamp+' · source: Binance.US / Coinbase</div>';
+ setBadges();
+}
+function setPx(sym,c,open,volume){
+ if(!c)return;
+ if(px[sym]&&c!==px[sym].c)tickDir[sym]=c>px[sym].c?'#0a8a4b':'#d92d20';
+ px[sym]={c:c,pct:open?((c-open)/open*100):(px[sym]?px[sym].pct:0),vol:volume||(px[sym]?px[sym].vol:0)};
+ renderCrypto();
+}
+async function restPull(){
+ let ok=0;
+ await Promise.all(coins.map(async k=>{
+  try{const r=await fetch('https://api.exchange.coinbase.com/products/'+k+'-USD/stats');
+   if(!r.ok)return;const d=await r.json();
+   setPx(k,parseFloat(d.last),parseFloat(d.open),parseFloat(d.volume));ok++;
+  }catch(e){}
+ }));
+ if(ok&&mode!=='ws'){mode='rest';renderCrypto()}
+ return ok;
+}
+let retry=1000;
+function wsAlive(){if(mode!=='ws'){mode='ws'}lastMsg=Date.now()}
+function connect(){
+ // Binance.US (proven ticking from the US) + Coinbase in parallel; whichever
+ // streams wins, REST fills any coin neither socket covers.
+ try{
+  const b=new WebSocket('wss://stream.binance.us:9443/stream?streams='
+   +coins.map(c=>c.toLowerCase()+'usdt@miniTicker').join('/'));
+  b.onmessage=e=>{try{const d=JSON.parse(e.data).data;if(!d||!d.s)return;wsAlive();
+   setPx(d.s.replace('USDT',''),parseFloat(d.c),parseFloat(d.o),parseFloat(d.v));}catch(err){}};
+  b.onerror=()=>{try{b.close()}catch(e){}};
+  b.onclose=()=>setTimeout(connect,retry);
+ }catch(e){}
+ try{
+  const c=new WebSocket('wss://ws-feed.exchange.coinbase.com');
+  c.onopen=()=>c.send(JSON.stringify({type:'subscribe',product_ids:coins.map(x=>x+'-USD'),channels:['ticker']}));
+  c.onmessage=e=>{try{const d=JSON.parse(e.data);
+   if(d.type==='ticker'&&d.product_id){wsAlive();
+    setPx(d.product_id.replace('-USD',''),parseFloat(d.price),parseFloat(d.open_24h),parseFloat(d.volume_24h));}}catch(err){}};
+  c.onerror=()=>{try{c.close()}catch(e){}};
+ }catch(e){}
+ retry=Math.min(retry*2,30000);
+}
+restPull();            // paint prices immediately, before the socket opens
+connect();
+setInterval(()=>{      // watchdog: silent sockets -> REST fallback badge; REST also
+ if(Date.now()-lastMsg>15000){if(mode==='ws'){mode='rest';setBadges()}restPull()}
+},5000);
+setInterval(restPull,10000); // fills coins the sockets don't cover, refreshes 24h %
+})();
 </script>
 </body></html>
