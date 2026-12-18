@@ -57,6 +57,7 @@
 .ask-ai-answer{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;line-height:1.6;margin:10px 0}
 .ask-ai-src{font-size:12px;color:var(--muted);margin:6px 0 0}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 </head>
 <body>
 <header><div class="nav">
@@ -128,7 +129,7 @@
     for(var i=0;i<lines.length;i++){
       var l=lines[i],m;
       m=l.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) return m[1]+'-'+m[2]+'-'+m[3];
-      m=l.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/); if(m) return m[3]+'-'+pad(+m[1])+'-'+pad(+m[2]);
+      m=l.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/); if(m&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31) return m[3]+'-'+pad(+m[1])+'-'+pad(+m[2]);
       m=l.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2})\b/); if(m) return '20'+m[3]+'-'+pad(+m[1])+'-'+pad(+m[2]);
       m=l.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i);
       if(m) return m[3]+'-'+MONTHS[m[1].toLowerCase()]+'-'+pad(+m[2]);
@@ -151,11 +152,13 @@
   function rrParseText(text){
     var lines=String(text||'').split(/\r?\n/).map(function(s){return s.replace(/\s+/g,' ').trim();}).filter(Boolean);
     var out={vendor:rrFindVendor(lines),date:rrFindDate(lines),items:[],receiptTotal:null};
-    var skipLine=/total|subtotal|sub total|tax|change due|balance due|amount due|cash|card tender|credit|debit|payment|thank you/i;
+    var skipLine=/\b(total|subtotal|sub total|tax|change due|balance due|amount due|cash|card tender|credit|debit|payment|thank you)\b/i;
     lines.forEach(function(l){
       if(skipLine.test(l)){
-        var tm=l.match(/total[^0-9]*([\d,]+\.\d{2})/i);
-        if(tm&&out.receiptTotal==null) out.receiptTotal=num(tm[1]);
+        var gm=l.match(/(?:grand total|total due|amount due|balance due)[^0-9]*([\d,]+\.\d{2})/i);
+        if(gm) out.receiptTotal=num(gm[1]);
+        else if(!/sub\s?total/i.test(l)){ var tm=l.match(/\btotal\b[^0-9]*([\d,]+\.\d{2})/i);
+          if(tm&&out.receiptTotal==null) out.receiptTotal=num(tm[1]); }
         return;
       }
       var m=l.match(/([\d,]+\.\d{2})\s*$/);
@@ -177,13 +180,13 @@
     });
     return out;
   }
-  function rrSaved(){ try{ return JSON.parse(localStorage.getItem(RR_LS)||'[]'); }catch(e){ return []; } }
-  function rrSaveList(list){ try{ localStorage.setItem(RR_LS,JSON.stringify(list)); }catch(e){} }
+  function rrSaved(){ try{ var v=JSON.parse(localStorage.getItem(RR_LS)||'[]'); return Array.isArray(v)?v.filter(function(p){return p&&Array.isArray(p.items);}):[]; }catch(e){ return []; } }
+  function rrSaveList(list){ try{ localStorage.setItem(RR_LS,JSON.stringify(list)); return true; }catch(e){ return false; } }
   function rrTotal(){ var t=0; RR.items.forEach(function(it){ t=r2(t+num(it.qty)*num(it.price)); }); return t; }
   function rrRender(){
     var h='<div class="card"><h2>Receipt Reader, Demo <span class="demo-badge">Demo</span></h2>';
     h+='<p class="note">Demo — work in progress. Take a photo of a purchase receipt: it is read <b>on this device only</b> with Tesseract.js (free, no key, the photo never leaves the device) and shown below as an editable purchase order for you to check. Nothing is sent to the sheets.</p>';
-    h+='<div class="row2"><button type="button" class="btn" data-rr="camera">Take a photo</button><button type="button" class="btn" data-rr="file">Choose a photo</button><button type="button" class="btn" data-rr="sample">Use a sample receipt</button></div>';
+    h+='<div class="row2"><button type="button" class="btn" data-rr="camera">Take a photo</button><button type="button" class="btn" data-rr="file">Choose a photo</button><button type="button" class="btn btn-secondary" data-rr="sample">Use a sample receipt</button></div>';
     h+='<input type="file" id="rr-cam" accept="image/*" capture="environment" style="position:absolute;left:-9999px" aria-hidden="true"><input type="file" id="rr-fil" accept="image/*" style="position:absolute;left:-9999px" aria-hidden="true">';
     if(RR.busy){
       h+='<p class="note">'+esc(RR.status)+'</p><div class="rr-prog"><i style="width:'+Math.round(RR.progress*100)+'%"></i></div>';
@@ -210,7 +213,7 @@
       saved.forEach(function(p,i){ h+='<tr><td>'+esc(p.vendor||'—')+'</td><td>'+esc(p.date||'—')+'</td><td style="text-align:right">'+p.items.length+'</td><td style="text-align:right">'+usd(p.total)+'</td><td><button type="button" class="btn" data-rr-unsave="'+i+'" aria-label="Delete saved order">✕</button></td></tr>'; });
       h+='</tbody></table></div>';
     }
-    h+='<p class="note">This demo reads on-device only — nothing is sent to any server.</p>';
+    h+='<p class="note">This demo reads on-device only — your photo is never sent anywhere — only the reader program loads from a public library.</p>';
     h+='</div>';
     box.innerHTML=h;
   }
@@ -237,14 +240,13 @@
     });
   }
   function rrReadPhoto(dataUrl){
-    RR.busy=true; RR.progress=0; RR.status='Reading the photo on this device…'; RR.confirmed=false;
+    RR.busy=true; RR.progress=0; RR.status=window.Tesseract?'Reading the photo on this device…':'Loading the reader (first use only)…'; RR.confirmed=false;
     rrRender();
     rrDownscale(dataUrl).then(function(small){
       RR.photo=small;
       return rrLoadTess().then(function(){
-        RR.status='Loading the reader (first use only)…'; rrRender();
         return window.Tesseract.recognize(small,'eng',{logger:function(m){
-          if(m.status==='recognizing text'){ RR.progress=num(m.progress)||0; RR.status='Reading the receipt… '+Math.round(RR.progress*100)+'%'; rrRender(); }
+          if(m.status==='recognizing text'){ RR.progress=num(m.progress)||0; RR.status='Reading the receipt… '+Math.round(RR.progress*100)+'%'; var bar=box.querySelector('.rr-prog i'),note=box.querySelector('.note'); if(bar)bar.style.width=Math.round(RR.progress*100)+'%'; }
           else if(m.status){ RR.status='Reading the receipt… '+m.status; }
         }});
       });
@@ -263,9 +265,12 @@
     });
   }
   function rrHandleFile(file){
-    if(!file) return;
+    if(!file||RR.busy) return;
+    if(file.type&&file.type.indexOf('image/')!==0){ RR.status='That file is not a photo — choose a receipt image.'; rrRender(); return; }
+    if(file.size>25*1024*1024){ RR.status='That photo is too large — try a smaller one.'; rrRender(); return; }
     var rd=new FileReader();
     rd.onload=function(){ rrReadPhoto(String(rd.result)); };
+    rd.onerror=function(){ RR.status='Could not open that photo on this device — try another.'; rrRender(); };
     rd.readAsDataURL(file);
   }
   function rrSample(){
@@ -284,6 +289,7 @@
   }
   box.addEventListener('click',function(e){
     var b=e.target.closest('[data-rr]');
+    if(b&&RR.busy) return;
     if(b){
       var k=b.dataset.rr;
       if(k==='camera'){ var c=document.getElementById('rr-cam'); if(c) c.click(); return; }
@@ -292,9 +298,12 @@
       if(k==='add'){ RR.items.push({name:'',qty:1,price:0}); RR.confirmed=false; rrRender(); return; }
       if(k==='clear'){ RR.vendor=''; RR.date=todayStr(); RR.items=[]; RR.raw=''; RR.photo=''; RR.receiptTotal=null; RR.status=''; RR.confirmed=false; rrRender(); return; }
       if(k==='confirm'){
+        if(RR.confirmed){ RR.status='Already confirmed and saved — edit a row first if you need to save a changed copy.'; rrRender(); return; }
+        var bad=!String(RR.vendor||'').trim()||!RR.date||!RR.items.length||RR.items.some(function(it){return !String(it.name||'').trim()||num(it.qty)<=0||num(it.price)<0;});
+        if(bad){ RR.status='Check the order first: vendor, date, and every row needs a name, quantity above zero and a price.'; rrRender(); return; }
         var list=rrSaved();
         list.unshift({vendor:RR.vendor,date:RR.date,items:RR.items.map(function(it){return {name:it.name,qty:num(it.qty),price:num(it.price)};}),total:rrTotal(),savedAt:new Date().toISOString()});
-        rrSaveList(list); RR.confirmed=true; RR.status='Purchase order confirmed and saved on this device (demo) — not sent to the sheets.'; rrRender(); return;
+        var savedOk=rrSaveList(list); RR.confirmed=savedOk; if(!savedOk){ RR.status='Could not save on this device (storage full or blocked) — nothing was saved.'; rrRender(); return; } RR.status='Purchase order confirmed and saved on this device (demo) — not sent to the sheets.'; rrRender(); return;
       }
       return;
     }
@@ -653,7 +662,7 @@
 })();
 </script>
 
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+
 <style id="genie-redesign-2026-12-17">
 /* GENIE redesign Dec 17, 2026 — presentation only, appended last so it wins.
    No element IDs, classes or behaviour changed. */
@@ -681,6 +690,15 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .ask-genie-fab{background:linear-gradient(135deg,#ffb63d,#f59e0b 55%,#0b7a68 135%);box-shadow:0 12px 28px -8px rgba(245,158,11,.8),0 4px 10px rgba(12,27,46,.3);color:#231600}
 .ask-ai-panel{border-radius:20px;box-shadow:0 24px 50px -18px rgba(12,27,46,.45)}
 .ask-ai-answer{font-size:15.5px}
+</style>
+
+<style id="genie-review-2026-12-17">
+.hero{padding:20px 26px;margin:6px 0 18px}.hero h1{font-size:26px}.hero p{font-size:15.5px;margin-bottom:12px}
+#receiptReader .card h2{font-size:19px;text-transform:none;letter-spacing:0;color:var(--text)}
+#receiptReader table{font-size:16px}#receiptReader th{font-size:14px}
+#receiptReader input{font-size:16px}
+#receiptReader pre{font-size:14.5px}
+body{padding-bottom:110px}
 </style>
 </body>
 </html>

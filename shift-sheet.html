@@ -387,8 +387,17 @@ function syncShift(date, idx){
   }catch(e){ return Promise.resolve(false); }
 }
 function syncDay(date){
-  var ps=[]; for(var i=0;i<N_SHIFTS;i++) ps.push(syncShift(date,i));
-  return Promise.all(ps).then(function(rs){ return rs.some(function(x){return x;}); });
+  var day=state.days[date],jobs=[];
+  for(var i=0;i<N_SHIFTS;i++){
+    var has=day&&calc(day.shifts[i],i).has;
+    jobs.push(has?syncShift(date,i).then(function(ok){return ok?'sent':'failed';})
+                 :Promise.resolve('empty'));
+  }
+  return Promise.all(jobs).then(function(rs){
+    return {sent:rs.filter(function(x){return x==='sent';}).length,
+            failed:rs.filter(function(x){return x==='failed';}).length,
+            empty:rs.filter(function(x){return x==='empty';}).length};
+  });
 }
 
 /* ---------- manual upload + delete (sheets only change on purpose) ---------- */
@@ -603,7 +612,7 @@ function renderShift(){
 }
 
 function renderDay(){
-  var cs=state.cs.length?state.cs:state.days[state.date].shifts.map(calc);
+  var cs=state.days[state.date].shifts.map(calc); state.cs=cs;
   var day=state.days[state.date];
   var rows=[
     ['grp','Money collected'],['Cash','cash'],['Credit','credit'],['Debit','debit'],['EBT','ebt'],['Coupons','coupons'],['Payouts','payT'],['Total collected','collected','key'],
@@ -784,7 +793,7 @@ function repWeekView(d){
   h+='<div class="card"><h2>Pay outs this week — by payee</h2>';
   if(!pe.length)h+='<p class="note">No payouts this week.</p>';
   else{
-    h+='<div class="tbl"><table><thead><tr><th>Payee</th><th>Type</th><th style="text-align:right">Payments</th><th style="text-align:right">Total paid</th><th>Settled</th></tr></thead><tbody>';
+    h+='<div class="tbl"><table><thead><tr><th>Payee</th><th>Type</th><th style="text-align:right">Payments</th><th style="text-align:right">Total paid</th></tr></thead><tbody>';
     pe.forEach(function(p){h+='<tr><td>'+esc(p.who)+'</td><td>'+esc(p.cat)+'</td><td style="text-align:right">'+p.n+'</td><td style="text-align:right">'+usd(p.total)+'</td><td>'+settledPill(p.total,p.total)+'</td></tr>';});
     h+='</tbody></table></div>';
   }
@@ -855,7 +864,7 @@ function renderReports(){
   state.repTotals=res.totals;
   h+=vendorJournalHtml(d);
   if(!state.drepData&&!state.drep.loading&&!state.drep._tried){state.drep._tried=true;drepLoad(false);}
-  h+='<div class="grid" style="margin-top:16px"><section class="card wide"><h2>Manage</h2><div class="repctl"><div class="row2"><label class="datepick" style="flex:1"><span>Delete a date</span><input type="date" id="repDelDate" value=""></label><button type="button" class="btn danger" data-rep="del-date">'+(R.delArm?'Tap again to delete '+fmtDay(R.delArm):'Delete date…')+'</button></div><p class="note">Deletes the whole date from this website AND from the Google Sheets (Sync sheet + Daily Closing). Use it when a date was entered wrong. There is no undo.</p></div></section></div>';
+  h+='<div class="grid" style="margin-top:16px"><section class="card wide"><h2>Manage</h2><div class="repctl"><div class="row2"><label class="datepick" style="flex:1"><span>Delete a date</span><input type="date" id="repDelDate" value=""></label><button type="button" class="btn danger" data-rep="del-date">'+(R.delArm?'Tap again to delete '+fmtDay(R.delArm):'Delete date…')+'</button></div><p class="note">Deletes the whole date from this website AND from the Google Sheets (vendor and settlement entries for the date stay) (Sync sheet + Daily Closing). Use it when a date was entered wrong. There is no undo.</p></div></section></div>';
   h+='<p class="note" style="margin-top:16px">Till counts (transactions, voids, no sales) come from the SuperSonic closing report, not this sheet.</p>';
   $('#main').innerHTML=h;
 }
@@ -1048,7 +1057,7 @@ function renderDailyReports(){
     state.drepTotals={has:false,collected:0,sales:0,so:0};
   }
   h+='</div>';
-  h+='<p class="note" style="margin-top:16px">These are the same numbers from the SuperSonic closing reports that go in the emailed reports. Cash, card and EBT come from the shift-sheet uploads when the owner has uploaded that day.</p>';
+  h+='<p class="note" style="margin-top:16px">These are the same numbers from the SuperSonic closing reports that go in the emailed reports. Cash + EBT, credit and debit come from the SuperSonic KPI payment split in the closing reports.</p>';
   $('#main').innerHTML=h;
 }
 
@@ -1141,7 +1150,7 @@ function renderVendors(){
   h+='<div class="grid" style="margin-top:16px"><div class="card wide"><h2>This week \u2014 totals by vendor</h2><p class="note">Week of '+fmtDay(ws)+' \u2013 '+fmtDay(we)+'.</p>';
   if(!pe.length)h+='<p class="note">No vendor entries this week.</p>';
   else{
-    h+='<div class="tbl"><table><thead><tr><th>Vendor</th><th>Type</th><th style="text-align:right">Payments</th><th style="text-align:right">Total paid</th><th>Settled</th></tr></thead><tbody>';
+    h+='<div class="tbl"><table><thead><tr><th>Vendor</th><th>Type</th><th style="text-align:right">Payments</th><th style="text-align:right">Total paid</th></tr></thead><tbody>';
     pe.forEach(function(p){h+='<tr><td>'+esc(p.vendor)+'</td><td>'+esc(p.type)+'</td><td style="text-align:right">'+p.n+'</td><td style="text-align:right">'+usd(p.debit)+'</td><td>'+settledPill(p.debit,p.credit)+'</td></tr>';});
     h+='<tr class="key"><td>Week total</td><td></td><td></td><td style="text-align:right">'+usd(wtot)+'</td><td></td></tr>';
     h+='</tbody></table></div>';
@@ -1844,15 +1853,20 @@ $('#delDay').addEventListener('click',function(){
 
 var uploading=false;
 $('#uploadBtn').addEventListener('click',function(){
+  if(window.__dailyFlush)window.__dailyFlush();
+  var locUp=readLocal();
+  Object.keys(locUp).forEach(function(k){if(validDate(k)&&!dirty[k])state.days[k]=normDay(locUp[k]);});
+  ensureDay(state.date);
   var d=state.date,btn=$('#uploadBtn');
   if(uploading)return;
   var dc=state.days[d]?dayCalc(d):null;
   if(!dc||!dc.has){setStatus('warn','Nothing to upload for '+fmtDay(d)+' — no entries yet.');return;}
   uploading=true;btn.disabled=true;
   setStatus('','Uploading '+fmtDay(d)+' to Sheets…');
-  syncDay(d).then(function(ok){
+  syncDay(d).then(function(res){
     uploading=false;btn.disabled=false;
-    if(ok){markUploaded(d);setStatus('ok','Uploaded to Sheets ✓ '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));}
+    if(res.sent&&!res.failed){markUploaded(d);setStatus('ok','Uploaded to Sheets ✓ ('+res.sent+' shift'+(res.sent>1?'s':'')+') '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));}
+    else if(res.sent)setStatus('warn','Only '+res.sent+' of '+(res.sent+res.failed)+' shifts uploaded — check connection and tap Upload to Sheets again.');
     else setStatus('warn','Upload failed — check connection and tap Upload to Sheets again.');
     if(state.tab===N_SHIFTS+1){renderReports();updateLive();}
   });
@@ -4112,5 +4126,26 @@ tr.dayc td,td.dayc{background:#fdf3dd}
 .ask-genie-fab{background:linear-gradient(135deg,#ffb63d,#f59e0b 55%,#0b7a68 135%);color:#231600;box-shadow:0 12px 28px -8px rgba(245,158,11,.8),0 4px 10px rgba(12,27,46,.3)}
 .ask-ai-panel{border-radius:20px}
 @media(max-width:640px){h1{font-size:23px}.big{font-size:34px}.card{padding:17px}.tab{min-width:76px;font-size:14.5px}}
+</style>
+
+<style id="genie-review-2026-12-17">
+/* review Dec 17: full width, no overlap, readable */
+.wrap{max-width:min(1720px,97vw)}
+body{padding-bottom:170px}
+.ask-genie-fab{bottom:96px}
+.ask-ai-panel{bottom:186px}
+.tbl,.tablewrap,.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.status,.datepick{font-size:14.5px}
+</style>
+
+<style id="genie-review-2026-12-17b">
+.muted{color:var(--muted)}
+:root{--accent2:var(--accent)}
+input,select,textarea{font-size:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) td.dayc{background:#3a2f14;color:#ffe9b0}
+:root:not([data-theme="light"]) .ask-ai-panel{background:var(--surface);color:var(--ink)}}
+:root[data-theme="dark"] td.dayc{background:#3a2f14;color:#ffe9b0}
+:root[data-theme="dark"] .ask-ai-panel{background:var(--surface);color:var(--ink)}
+.tabs{scrollbar-width:thin}
 </style>
 </body></html>

@@ -114,21 +114,25 @@
 </div>
 <p class="gc-periodlabel" id="gcPeriodLabel"></p>
 <div id="gcToday"></div>
-<div id="gcShiftDetail"></div>
-<div class="gc-grid" id="gcWeekMonth"></div>
-<div class="gc-grid" id="gcBestWorst"></div>
 <div class="gc-grid" id="gcSafePay"></div>
 <div class="gc-grid">
 <div class="gc-card wide"><h3 id="gcSalesDayTitle">Sales</h3><p class="gc-cap" id="gcSalesDayCap"></p><div id="gcSalesDay"></div></div>
-<div class="gc-card wide"><h3 id="gcHeatTitle">Calendar — busy and quiet days</h3><p class="gc-cap" id="gcHeatCap"></p><div id="gcHeat"></div></div>
-<div class="gc-card"><h3 id="gcSalesShiftTitle">Sales by shift</h3><p class="gc-cap" id="gcSalesShiftCap"></p><div id="gcSalesShift"></div></div>
+<div class="gc-card"><h3>Gasoline vs inside store</h3><p class="gc-cap">Two businesses: <b>gasoline</b> at the pumps, and everything <b>inside the store</b>. Tap for the detail.</p><div id="gcGasMix"></div></div>
 <div class="gc-card"><h3>Payment split</h3><p class="gc-cap">Cash + EBT combined, credit and debit. Tap for the detail.</p><div id="gcSplit"></div></div>
-<div class="gc-card"><h3>Department sales</h3><p class="gc-cap">Top departments by dollars in the period. Tap one for its detail.</p><div id="gcDept"></div></div>
+<div class="gc-card wide"><h3 id="gcHeatTitle">Calendar — busy and quiet days</h3><p class="gc-cap" id="gcHeatCap"></p><div id="gcHeat"></div></div>
+</div>
+<h3 class="gc-section">Shift &amp; period detail</h3>
+<div id="gcShiftDetail"></div>
+<div class="gc-grid" id="gcWeekMonth"></div>
+<div class="gc-grid" id="gcBestWorst"></div>
+<h3 class="gc-section">More charts</h3>
+<div class="gc-grid">
+<div class="gc-card" id="gcSalesShiftCard"><h3 id="gcSalesShiftTitle">Sales by shift</h3><p class="gc-cap" id="gcSalesShiftCap"></p><div id="gcSalesShift"></div></div>
+<div class="gc-card"><h3>Department sales</h3><p class="gc-cap">Top departments inside the store, by dollars in the period. Tap one for its detail.</p><div id="gcDept"></div></div>
 <div class="gc-card"><h3>Pay outs by person</h3><p class="gc-cap">Who was paid what in the period. Tap a bar to see every payment.</p><div id="gcPayChart"></div></div>
 <div class="gc-card"><h3 id="gcVoidTitle">Void / no-sale watch</h3><p class="gc-cap" id="gcVoidCap"></p><div id="gcVoid"></div></div>
 <div class="gc-card"><h3 id="gcProfitDayTitle">Goods profit</h3><p class="gc-cap">From the margins you gave. Unpriced categories never count.</p><div id="gcProfitDay"></div></div>
 <div class="gc-card"><h3 id="gcCigTitle">Cigarettes tracker</h3><p class="gc-cap">Your biggest department.</p><div id="gcCig"></div></div>
-<div class="gc-card"><h3>Gas vs inside sales</h3><p class="gc-cap">How the period splits between the pumps and the store. Tap for the detail.</p><div id="gcGasMix"></div></div>
 <div class="gc-card"><h3>Goods profit by category</h3><p class="gc-cap">Which margin categories earn the profit.</p><div id="gcProfitCat"></div></div>
 </div>
 </section>
@@ -1131,6 +1135,23 @@ tr.key td{font-weight:800;background:#fdf3dd}
 .gc-shiftrow .gc-note{font-size:14px;color:var(--muted)}
 .gc-cell[data-drill]{cursor:pointer}
 @media(max-width:640px){.gc-period button{font-size:15px;padding:12px 10px}}
+
+/* review Dec 17: order by importance, proportionate wide charts */
+.gc-section{font-size:20px;margin:26px 0 14px}
+.gc-card.wide .gc-svg{max-width:880px;margin:0 auto}
+#gcSafePay .gc-card .gc-big{line-height:1.15}
+
+.gc-ebt{margin-top:16px;border-top:1.5px dashed var(--line);padding-top:14px}
+.gc-ebt h4{margin:0 0 2px;font-size:17px}
+.gc-ebt-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.gc-ebt-row label{font-weight:800;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.gc-ebt-row input{font:inherit;font-size:17px;padding:11px 13px;border:1.5px solid #c3cfda;border-radius:12px;background:#fbfcfd;color:var(--text)}
+.gc-ebt-row .gc-seeall{margin-top:0}
+.gc-ebt-clear{border-color:#d64541;background:#fbe5e3;color:#8c1d18}
+.gc-ebt-days{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.gc-ebt-day{font:inherit;font-weight:800;font-size:14.5px;padding:9px 14px;border-radius:12px;cursor:pointer;border:1.5px solid var(--line);background:#f7f9fb;color:var(--text);display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.gc-ebt-day span{font-size:12.5px;color:var(--muted);font-weight:700}
+.gc-ebt-day.sel{border-color:#0e8570;background:#e6f4f0}
 </style>
 <script>
 /* GENIE charts Dec 17, 2026 — front-screen store dashboard (period views + pay-outs drill-down).
@@ -1320,7 +1341,7 @@ function barChart(data,opts){
     s+='<text x="'+padL+'" y="'+(y-5)+'" font-size="12" fill="#7b8fa1" font-weight="700">'+(opts.money===false?Math.round(max*f):usd(max*f))+'</text>';
   });
   data.forEach(function(d,i){
-    var h=Math.max(2,ih*d.value/max), x=padL+i*bw+bw*0.16, w=bw*0.68, y=padT+ih-h;
+    var h=Math.max(2,ih*d.value/max), w=Math.min(bw*0.68,92), x=padL+i*bw+(bw-w)/2, y=padT+ih-h;
     s+='<rect class="gc-bar gc-hit" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+
        '" rx="6" fill="'+(d.color||COL.teal)+'" style="animation-delay:'+(i*35)+'ms"'+tipAttr(d.tip)+drillAttr(d)+'/>';
     if(data.length<=16||i%2===0)
@@ -1346,7 +1367,7 @@ function stackedChart(data){
     s+='<text x="'+padL+'" y="'+(y-5)+'" font-size="12" fill="#7b8fa1" font-weight="700">'+usd(max*f)+'</text>';
   });
   data.forEach(function(d,i){
-    var x=padL+i*bw+bw*0.16, w=bw*0.68, yBase=padT+ih;
+    var w=Math.min(bw*0.68,92), x=padL+i*bw+(bw-w)/2, yBase=padT+ih;
     d.parts.forEach(function(v,p){
       if(v<=0) return;
       var h=Math.max(2,ih*v/max); yBase-=h;
@@ -1569,8 +1590,12 @@ function renderKpis(){
   var note=CUR.key==='shift'?'latest closed shift in the reports'
     :CUR.key==='today'?shiftsIn+' of 3 shifts in'
     :CUR.days.length+' day'+(CUR.days.length===1?'':'s')+' in the reports';
+  var topDept=null;
+  Object.keys(a.dept).forEach(function(k){if(!topDept||a.dept[k]>a.dept[topDept])topDept=k;});
   var cards=[
     {lab:'Sales',big:usd2(a.total),note:note,cls:''},
+    {lab:'Inside store',big:usd2(a.inside),note:topDept?('top: '+topDept+' '+usd(a.dept[topDept])):'inside sales',cls:'teal'},
+    {lab:'Gasoline',big:usd2(a.gas),note:'at the pumps',cls:''},
     {lab:'Cash + EBT',big:a.splitShifts?usd2(a.cashEBT):'—',note:a.splitShifts?('from '+a.splitShifts+' shift'+(a.splitShifts>1?'s':'')):'split not in yet',cls:'teal'},
     {lab:'Cards',big:a.splitShifts?usd2(a.credit+a.debit):'—',note:a.splitShifts?('Credit '+usd(a.credit)+' · Debit '+usd(a.debit)):'split not in yet',cls:'navy'},
     {lab:'Goods profit',big:usd2(a.profit),note:'margin categories only',cls:'teal'}
@@ -1630,20 +1655,19 @@ function renderCompare(){
   var el=document.getElementById('gcWeekMonth'); if(!el) return;
   var a=CUR.agg,prev=CUR.prevAgg;
   var perDay=CUR.days.length?a.total/CUR.days.length:0;
-  var facts=CUR.single
-    ? '<p class="gc-cap" style="margin:12px 0 0">Transactions: <b>'+a.txns+'</b> · Gasoline <b>'+usd(a.gas)+'</b> · Inside <b>'+usd(a.inside)+'</b></p>'
-    : '<p class="gc-cap" style="margin:12px 0 0">Per day average: <b>'+usd(perDay)+'</b> · Transactions: <b>'+a.txns+'</b></p>';
+  var facts=CUR.single?''
+    : '<p class="gc-cap" style="margin:12px 0 0">Per day average: <b>'+usd(perDay)+'</b></p>';
   el.innerHTML=
    '<div class="gc-card"><h3>Sales vs before</h3><p class="gc-cap">'+esc(CUR.label)+' against '+esc(CUR.prevLabel.toLowerCase())+'.</p>'+
    '<div class="gc-vs"><div><div class="gc-lab">This period</div><div class="gc-big">'+usd(a.total)+'</div></div>'+
    '<div><div class="gc-lab">'+esc(CUR.prevLabel)+'</div><div class="gc-big" style="color:var(--muted)">'+(prev&&CUR.prevDays?usd(prev.total):'—')+'</div></div>'+
    '<div>'+(prev&&CUR.prevDays?deltaChip(a.total,prev.total):'<span class="gc-cap">no data for the earlier period in the reports</span>')+'</div></div>'+facts+'</div>'+
-   '<div class="gc-card"><h3>Period totals</h3><p class="gc-cap">Everything else in the period, one look.</p>'+
-   detailRow('Gasoline sales',usd2(a.gas))+
-   detailRow('Inside sales',usd2(a.inside))+
-   detailRow('Goods profit (margin categories)',usd2(a.profit))+
-   detailRow('Pay outs',usd2(a.payouts))+
-   detailRow('Voids / no-sales',a.voids+' / '+a.nosales)+
+   '<div class="gc-card"><h3>Period totals</h3><p class="gc-cap">The counts behind the period.</p>'+
+   detailRow('Transactions',String(a.txns))+
+   detailRow('Voids',String(a.voids))+
+   detailRow('No-sales',String(a.nosales))+
+   detailRow('Days in the reports',String(CUR.days.length))+
+   detailRow('Shifts with payment split',String(a.splitShifts))+
    '</div>';
 }
 function renderBestWorst(){
@@ -1682,31 +1706,110 @@ function payeeRows(groups){
   });
   return h;
 }
-function renderSafeAndPayouts(){
-  var el=document.getElementById('gcSafePay'); if(!el) return;
+var EBT_LS='merchitecorp-ebt-by-day-v1';
+function ebtEntries(){
+  try{ var v=JSON.parse(localStorage.getItem(EBT_LS)||'{}');
+    return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; }
+}
+function ebtSave(map){
+  try{ localStorage.setItem(EBT_LS,JSON.stringify(map)); return true; }catch(e){ return false; }
+}
+/* Running safe window starts Dec 7, 2026 (baseline through SAFE_THROUGH).
+   Entered EBT is subtracted so those days become exact cash. */
+function safeMath(){
   var added=0,addedDays=0;
   DATA.order.forEach(function(ds){
     if(ds>SAFE_THROUGH){added=r2(added+DATA.days[ds].expDep);addedDays++;}
   });
-  var safeTotal=r2(SAFE_BASELINE+added);
+  var entries=ebtEntries(), ebtTotal=0, enteredDays=0, exactCash=0;
+  var windowDays=DATA.order.filter(function(ds){return ds>='2026-12-07';});
+  windowDays.forEach(function(ds){
+    if(entries[ds]!=null&&isFinite(entries[ds])){
+      ebtTotal=r2(ebtTotal+num(entries[ds])); enteredDays++;
+      exactCash=r2(exactCash+DATA.days[ds].expDep-num(entries[ds]));
+    }
+  });
+  var gross=r2(SAFE_BASELINE+added);
+  return {added:added,addedDays:addedDays,gross:gross,entries:entries,
+    ebtTotal:ebtTotal,enteredDays:enteredDays,exactCash:exactCash,
+    total:r2(gross-ebtTotal),windowDays:windowDays,
+    missing:windowDays.length-enteredDays};
+}
+function renderSafeAndPayouts(){
+  var el=document.getElementById('gcSafePay'); if(!el) return;
+  var sm=safeMath();
+  var latest=DATA.order[DATA.order.length-1];
+  var selDate=(window.__gcEbtDate&&DATA.days[window.__gcEbtDate])?window.__gcEbtDate:latest;
+  var selEbt=sm.entries[selDate];
   var safeHtml='<div class="gc-card"><h3>Running expected deposit to safe</h3>'+
     '<p class="gc-cap">Since Dec 7, 2026 · '+usd2(SAFE_BASELINE)+' through '+fmtDay(SAFE_THROUGH)+
-    (addedDays?' + '+usd2(added)+' since ('+addedDays+' day'+(addedDays>1?'s':'')+' in the reports)':'')+'</p>'+
-    '<div class="gc-big" style="font-size:38px;font-weight:800;font-variant-numeric:tabular-nums">'+usd2(safeTotal)+'</div>'+
-    '<div class="gc-warn"><span class="gc-warn-ic" aria-hidden="true">⚠️</span><span>Warning: includes EBT — expected only, not the exact cash in the safe.</span></div>'+
-    '<p class="gc-cap" style="margin:0">Resets when you tell GENIE an amount was collected or deposited.</p></div>';
+    (sm.addedDays?' + '+usd2(sm.added)+' since ('+sm.addedDays+' day'+(sm.addedDays>1?'s':'')+' in the reports)':'')+'</p>'+
+    '<div class="gc-big" style="font-size:38px;font-weight:800;font-variant-numeric:tabular-nums">'+usd2(sm.total)+'</div>';
+  if(sm.enteredDays){
+    safeHtml+='<p class="gc-cap" style="margin:2px 0 0">EBT entered for '+sm.enteredDays+' day'+(sm.enteredDays>1?'s':'')+
+      ' ('+usd2(sm.ebtTotal)+' taken out) — those days are exact cash ('+usd2(sm.exactCash)+'). '+
+      (sm.missing?sm.missing+' day'+(sm.missing>1?'s':'')+' still include EBT.':'Every day in the window now has EBT entered.')+'</p>';
+  }
+  if(sm.missing){
+    safeHtml+='<div class="gc-warn"><span class="gc-warn-ic" aria-hidden="true">⚠️</span><span>Warning: '+
+      (sm.enteredDays?'part of this still includes EBT':'includes EBT')+
+      ' — expected only, not the exact cash in the safe. Enter each day\'s EBT below to make it exact.</span></div>';
+  }else{
+    safeHtml+='<p class="gc-ok">EBT entered for every day — this is the exact expected cash.</p>';
+  }
+  if(CUR.key!=='lastmonth'){
+    safeHtml+='<div class="gc-ebt"><h4>EBT for a day</h4>'+
+      '<p class="gc-cap">Enter the day\'s EBT total and that day becomes exact cash: Cash+EBT − EBT − Pay Outs. Saved on this device; edit any day and submit again.</p>'+
+      '<div class="gc-ebt-row"><label>Day <input type="date" id="gcEbtDate" value="'+selDate+'"></label>'+
+      '<label>EBT $ <input type="number" id="gcEbtAmt" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+(selEbt!=null?selEbt:'')+'"></label>'+
+      '<button type="button" class="gc-seeall" id="gcEbtSubmit">Submit</button>'+
+      (selEbt!=null?'<button type="button" class="gc-seeall gc-ebt-clear" id="gcEbtClear">Clear</button>':'')+
+      '</div><p class="gc-cap" id="gcEbtMsg" style="margin:8px 0 0">'+
+      (selEbt!=null?esc(fmtDayLong(selDate))+': EBT '+usd2(selEbt)+' entered — exact expected cash for the day <b>'+usd2(DATA.days[selDate].expDep-num(selEbt))+'</b>.'
+        :esc(fmtDayLong(selDate))+': no EBT entered yet — still expected, including EBT.')+'</p>';
+    var recent=sm.windowDays.slice(-7).reverse();
+    safeHtml+='<div class="gc-ebt-days">'+recent.map(function(ds){
+      var e=sm.entries[ds];
+      return '<button type="button" class="gc-ebt-day'+(ds===selDate?' sel':'')+'" data-ebt-day="'+ds+'">'+
+        esc(fmtDay(ds))+'<span>'+(e!=null?'EBT '+usd(e):'EBT missing')+'</span></button>';
+    }).join('')+'</div></div>';
+  }
+  safeHtml+='<p class="gc-cap" style="margin:12px 0 0">Resets when you tell GENIE an amount was collected or deposited.</p></div>';
   var c15=current15(DATA);
   var payHtml='<div class="gc-card"><h3>Pay outs — '+esc(CUR.label)+'</h3>'+
     '<p class="gc-cap">Who was paid what in the period. Same person spelled differently is combined. Tap a name to see every payment.</p>'+
     '<div class="gc-big" style="font-size:38px;font-weight:800;font-variant-numeric:tabular-nums">'+usd2(CUR.agg.payouts)+'</div>';
   if(!CUR.payeeGroups.length) payHtml+='<p class="gc-empty">No pay outs in this period.</p>';
-  payHtml+=payeeRows(CUR.payeeGroups);
+  payHtml+=payeeRows(CUR.payeeGroups.slice(0,5));
+  if(CUR.payeeGroups.length>5) payHtml+='<p class="gc-cap" style="margin:8px 0 0">+ '+(CUR.payeeGroups.length-5)+' more people — tap below for every payment.</p>';
   if(CUR.agg.payouts>0)
     payHtml+='<button type="button" class="gc-seeall gc-hit" data-drill="payouts:all">See every payment — who, what, when</button>';
   payHtml+='<p class="gc-cap" style="margin:14px 0 0">'+esc(c15.label)+': <b>'+usd2(c15.agg.payouts)+'</b> '+
     '<button type="button" class="gc-seeall gc-hit" data-drill="payouts:15" style="margin-top:6px">See the 15-day payments</button></p>';
   payHtml+='</div>';
   el.innerHTML=safeHtml+payHtml;
+  var dateIn=document.getElementById('gcEbtDate'), amtIn=document.getElementById('gcEbtAmt');
+  if(dateIn) dateIn.addEventListener('change',function(){
+    window.__gcEbtDate=dateIn.value; renderSafeAndPayouts();
+  });
+  var submit=document.getElementById('gcEbtSubmit');
+  if(submit) submit.addEventListener('click',function(){
+    var ds=dateIn?dateIn.value:'', amt=amtIn?parseFloat(amtIn.value):NaN;
+    var msg=document.getElementById('gcEbtMsg');
+    if(!ds||!DATA.days[ds]){ if(msg)msg.textContent='Pick a day that is in the reports first.'; return; }
+    if(!isFinite(amt)||amt<0){ if(msg)msg.textContent='Enter the EBT amount for '+fmtDayLong(ds)+' first.'; return; }
+    var map=ebtEntries(); map[ds]=r2(amt);
+    if(!ebtSave(map)){ if(msg)msg.textContent='Could not save on this device (storage blocked).'; return; }
+    window.__gcEbtDate=ds; renderSafeAndPayouts();
+  });
+  var clear=document.getElementById('gcEbtClear');
+  if(clear) clear.addEventListener('click',function(){
+    var map=ebtEntries(); delete map[selDate]; ebtSave(map); renderSafeAndPayouts();
+  });
+  var dayBtns=el.querySelectorAll('[data-ebt-day]');
+  for(var i=0;i<dayBtns.length;i++) dayBtns[i].addEventListener('click',function(){
+    window.__gcEbtDate=this.getAttribute('data-ebt-day'); renderSafeAndPayouts();
+  });
 }
 
 /* ---------- chart definitions: each card flips between forms of the same data ---------- */
@@ -1877,7 +1980,7 @@ var CHART_DEFS=[
    var iw=W-padL-padR,ih=H-padT-padB,bw=iw/pts.length,s='';
    s='<svg class="gc-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Gas vs inside sales">';
    pts.forEach(function(p,i){
-     var x=padL+i*bw+bw*0.16,w=bw*0.68,yBase=padT+ih;
+     var w=Math.min(bw*0.68,92),x=padL+i*bw+(bw-w)/2,yBase=padT+ih;
      [[p.inside,COL.teal,'Inside store'],[p.gas,COL.amber,'Gasoline']].forEach(function(part){
        if(part[0]<=0) return;
        var h=Math.max(2,ih*part[0]/max); yBase-=h;
@@ -1895,6 +1998,8 @@ var CHART_DEFS=[
  }}
 ];
 function renderCharts(){
+  var ssCard=document.getElementById('gcSalesShiftCard');
+  if(ssCard) ssCard.style.display=CUR.single?'none':'';
   CHART_DEFS.forEach(function(def){
     var el=document.getElementById(def.id); if(!el) return;
     if(def.title){
@@ -2204,14 +2309,31 @@ function load(){
     renderAll();
     if(note&&st) st.textContent=note;
   }
-  fetch(SYNC_URL+'?action=reports').then(function(r){return r.json();}).then(function(j){
+  /* Instant paint from the saved copy, then refresh in the background:
+     the Apps Script feed can take seconds on a cold start and must not
+     block the dashboard. */
+  var cached=null;
+  try{cached=JSON.parse(localStorage.getItem(LS_CACHE)||'null');}catch(e){}
+  var shownCached=false;
+  if(cached&&cached.data&&cached.data.dailyClosing){
+    use(cached.data);
+    shownCached=!!DATA&&!!DATA.order.length;
+    if(shownCached&&st) st.textContent='Showing your saved copy — checking the sheets for updates…';
+  }
+  fetch(SYNC_URL+'?action=reports').then(function(r){
+    if(!r.ok) throw new Error('feed '+r.status);
+    return r.json();
+  }).then(function(j){
     if(!j||!j.ok||!j.dailyClosing) throw new Error('bad response');
     try{localStorage.setItem(LS_CACHE,JSON.stringify({at:j.generatedAt||new Date().toISOString(),data:j}));}catch(e){}
+    if(shownCached&&cached.at&&j.generatedAt&&cached.at===j.generatedAt){
+      if(st&&DATA.generatedAt){var d=new Date(DATA.generatedAt);
+        st.textContent='From your closing-report sheets · updated '+fmtDayLong(dstr(d))+' · tap any chart, bar or name for the detail behind it.';}
+      return;
+    }
     use(j);
   }).catch(function(){
-    var cached=null;
-    try{cached=JSON.parse(localStorage.getItem(LS_CACHE)||'null');}catch(e){}
-    if(cached&&cached.data) use(cached.data,'Showing the saved copy from the sheets — could not reach them just now.');
+    if(shownCached){ if(st) st.textContent='Showing the saved copy from the sheets — could not reach them just now.'; }
     else if(st) st.textContent='Could not load the closing reports — check connection and reload.';
   });
 }
@@ -2225,7 +2347,7 @@ if(typeof document!=='undefined'&&document.getElementById('genieCharts')){
 }
 if(typeof module!=='undefined'&&module.exports){
   module.exports={parseFeed:parseFeed,parsePayees:parsePayees,mergePayees:mergePayees,samePerson:samePerson,
-    computePeriod:computePeriod,current15:current15,aggOf:aggOf,latestShiftRec:latestShiftRec,
+    computePeriod:computePeriod,current15:current15,safeMath:safeMath,ebtEntries:ebtEntries,ebtSave:ebtSave,aggOf:aggOf,latestShiftRec:latestShiftRec,
     barChart:barChart,stackedChart:stackedChart,hbarChart:hbarChart,donutChart:donutChart,lineChart:lineChart,pieChart:pieChart,CHART_DEFS:CHART_DEFS,MARGIN_SHARE:MARGIN_SHARE,
     _setState:function(data,key){DATA=data;period=key||'today';CUR=computePeriod(DATA,period);return CUR;}};
 }

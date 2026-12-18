@@ -143,6 +143,7 @@ footer{color:#94a3b8;border-top:1px solid rgba(255,255,255,.12)}
 .ask-ai-panel .muted{color:#94a3b8}
 .ask-ai-panel .note{background:rgba(245,158,11,.14);border-color:rgba(251,191,36,.4);color:#fde68a}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 </head>
 <body>
 <header><div class="nav">
@@ -150,11 +151,11 @@ footer{color:#94a3b8;border-top:1px solid rgba(255,255,255,.12)}
 <nav><a class="link" href="index.html">Home</a><a class="link" href="dashboard.html">Dashboard</a><a class="link" href="login.html" id="loginLink">Log in</a></nav>
 </div></header>
 <main>
-<p><button class="btn" id="logoutBtn" type="button">Log out</button> <a class="btn" href="dashboard.html">Back to Dashboard</a></p></div>
+<p><button class="btn" id="logoutBtn" type="button">Log out</button> <a class="btn" href="dashboard.html">Back to Dashboard</a></p>
 <section id="invDash">
 <div class="inv-topbar"><span id="welcome">Inventory Count</span><a href="#" id="askGenieShow" hidden>Ask GENIE</a></div>
-<div class="inv-head"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg></span><h2>Inventory Count</h2><span class="inv-asof">As of the last closing</span></div>
-<p class="inv-countbar"><span id="invCountText">0 of 1,122 counted</span><a class="btn" href="https://docs.google.com/spreadsheets/d/1hDlJ-uNXzick2hoQq4ejH_j5fzXw6UNd5ubsuN2-5s8/edit" target="_blank" rel="noopener">Start count</a><a class="btn" href="https://docs.google.com/spreadsheets/d/1hDlJ-uNXzick2hoQq4ejH_j5fzXw6UNd5ubsuN2-5s8/edit" target="_blank" rel="noopener">Upload opening count</a></p>
+<div class="inv-head"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg></span><h2>Inventory Count</h2><span class="inv-asof">Sales history to Nov 12, 2026</span></div>
+<p class="inv-countbar"><span id="invCountText">0 of 1,122 counted</span><a class="btn" href="https://docs.google.com/spreadsheets/d/1hDlJ-uNXzick2hoQq4ejH_j5fzXw6UNd5ubsuN2-5s8/edit" target="_blank" rel="noopener">Open stock sheet (count)</a></p>
 <p class="inv-status" id="invCountStatus">Stock feed not connected yet — counts show &ldquo;not counted yet&rdquo; until the opening count is set.</p>
 <div class="inv-stickybar">
 <div class="inv-controls">
@@ -165,8 +166,8 @@ footer{color:#94a3b8;border-top:1px solid rgba(255,255,255,.12)}
 </div>
 
 <div class="inv-grid">
-<div class="inv-card inv-hero" id="invHero"><h3>Hero product of the day</h3><p class="inv-line">Loading&hellip;</p></div>
-<div class="inv-card" id="invGlanceCard"><h3><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span>Today at a glance &mdash; Nov 12</h3><div class="inv-glance-mini"><div><span class="g-label">Units sold</span><b id="invGlanceUnits">&mdash;</b></div><div><span class="g-label">Products sold</span><b id="invGlanceSkus">&mdash;</b></div><div><span class="g-label">Sales</span><b id="invGlanceSales">&mdash;</b></div><div><span class="g-label">Departments</span><b id="invGlanceDepts">&mdash;</b></div><div><span class="g-label">Top department (month)</span><b id="invGlanceTopDept">&mdash;</b></div></div></div>
+<div class="inv-card inv-hero" id="invHero"><h3>Hero product — Nov 12, 2026</h3><p class="inv-line">Loading&hellip;</p></div>
+<div class="inv-card" id="invGlanceCard"><h3><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span>Nov 12, 2026 at a glance (latest history)</h3><div class="inv-glance-mini"><div><span class="g-label">Units sold</span><b id="invGlanceUnits">&mdash;</b></div><div><span class="g-label">Products sold</span><b id="invGlanceSkus">&mdash;</b></div><div><span class="g-label">Sales</span><b id="invGlanceSales">&mdash;</b></div><div><span class="g-label">Departments</span><b id="invGlanceDepts">&mdash;</b></div><div><span class="g-label">Top department (month)</span><b id="invGlanceTopDept">&mdash;</b></div></div></div>
 <div class="inv-card ok" id="invTop"><h3>Top seller</h3><p class="inv-line">Loading&hellip;</p></div>
 <div class="inv-card ret" id="invReturning"><h3>New / returning — this one is back</h3><p class="inv-line">Loading&hellip;</p></div>
 <div class="inv-card" id="invLowCard"><h3><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Low stock</h3><div id="invLowList"><p class="inv-line">Loading&hellip;</p></div></div>
@@ -176,7 +177,7 @@ footer{color:#94a3b8;border-top:1px solid rgba(255,255,255,.12)}
 <div class="inv-card" id="invRev"><h3><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>Top 5 by revenue</h3><div id="invRevBody"><p class="inv-line">Loading&hellip;</p></div><p class="inv-line">Month sales dollars (units &times; sell price) &mdash; not profit.</p></div>
 <div class="inv-card" id="invBoard"><h3><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>Department leaderboard</h3><div id="invBoardBody"><p class="inv-line">Loading&hellip;</p></div><p class="inv-line">Every department ranked by units sold last month, with month dollars alongside &mdash; the highest-quantity departments at a glance.</p></div>
 <div class="inv-card inv-quiet" id="invDead"><h3><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>Slow movers &mdash; sold once or twice</h3><div id="invDeadBody"><p class="inv-line">Loading&hellip;</p></div><p class="inv-line">Don&rsquo;t reorder these &mdash; they barely move. Let them sell through instead of tying up shelf space and money.</p></div>
-<div class="inv-card" id="invVendors"><h3><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Vendor settlement</h3><div id="invVendorBody"><p class="inv-line">Loading&hellip;</p></div><p class="inv-line" id="invVendorNote">Debit and Credit come from the pay-outs entered on the Shift Sheet &mdash; the same source as the vendor journal. Settled when Debit = Credit; a difference shows as outstanding.</p></div>
+<div class="inv-card" id="invVendors"><h3><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Pay-outs by payee (this device)</h3><div id="invVendorBody"><p class="inv-line">Loading&hellip;</p></div><p class="inv-line" id="invVendorNote">Pay-outs entered on the Shift Sheet on this device, totalled by payee. Settlement against vendor bills is not tracked here yet.</p></div>
 </div>
 <button class="inv-sku-toggle closed" id="invSkuToggle" type="button" aria-expanded="false" aria-controls="invSkuBody"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span><span class="t">All SKUs &mdash; what sold &amp; what is in stock</span><span class="c" id="invSkuCount"></span><span class="chev" id="invSkuChev">&#9662;</span></button>
 <div class="inv-sku-body closed" id="invSkuBody">
@@ -265,11 +266,11 @@ function histMap(){ var m={}; for(var i=0;i<INV_HISTORY.length;i++){ var r=INV_H
 function productsFromRows(list){
 return (list||[]).map(function(r){
 var sold=num(r[4]);
-return {sku:String(r[0]),name:String(r[1]),dept:String(r[2]),sell:num(r[3]),opening:null,received:0,sold:sold,remaining:null,purchased:null,outstanding:null,counted:false,cover:null};
+return {sku:String(r[0]),name:String(r[1]),dept:String(r[2]),sell:num(r[3]),opening:null,received:null,sold:sold,remaining:null,purchased:null,outstanding:null,counted:false,cover:null};
 });
 }
 function useSnapshot(){
-return fetch('sku-list.json').then(function(r){ return r.json(); }).then(function(list){
+return fetch('sku-list.json').then(function(r){ if(!r.ok) throw new Error('sku list '+r.status); return r.json(); }).then(function(list){
 if(list && list.length){ state.products=productsFromRows(list); fillDepts(); }
 }).catch(function(){});
 }
@@ -501,7 +502,7 @@ try{ localStorage.setItem(LS_KEY, JSON.stringify({lowDays:state.lowDays})); }cat
 function statusLine(){
 var el=$('invCountStatus'); if(!el) return;
 var feed=state.feedOk?('Connected \u2014 counts from the Stock Accounts sheet'+(state.generatedAt?(' (feed updated '+state.generatedAt+')'):'')+'.'):('Stock feed not connected yet \u2014 counts show "not counted yet" until Apps Script v11 is deployed and the opening count is set.');
-var po=!state.poFeedOk?' Purchase orders will flow in by themselves once v11 is deployed.':(!state.poRows.length?' No purchase orders received yet.':(' '+state.poRows.length+' purchase-order line(s) received.'));
+var po=!state.poFeedOk?' Purchase orders will flow in by themselves once the stock feed is connected.':(!state.poRows.length?' No purchase orders received yet.':(' '+state.poRows.length+' purchase-order line(s) received.'));
 el.textContent=feed+po+' Stock starts at the receipt \u2014 receipt items fill the purchase order and the vendor sheet.';
 el.className='inv-status'+(state.feedOk?' ok':'');
 }
@@ -672,7 +673,7 @@ shifts.forEach(function(sh){
 var name=String(p.desc||p.cat||'UNSPECIFIED').trim().toUpperCase()||'UNSPECIFIED';
 var amt=Number((p.amt===undefined||p.amt===null)?p.amount:p.amt)||0;
 var v=vendors[name]||(vendors[name]={debit:0,credit:0});
-v.debit+=amt; v.credit+=amt;
+v.debit+=amt;
 });
 });
 }catch(e){}
@@ -687,10 +688,9 @@ if(nt) nt.style.display='';
 var totD=0, totC=0, rows='';
 names.forEach(function(n){
 var v=vendors[n], diff=v.debit-v.credit; totD+=v.debit; totC+=v.credit;
-var st=Math.abs(diff)<0.005?'<span class="ok-badge">\u2713 Settled</span>':'<span class="low-badge">\u25b2 Owes '+money(Math.abs(diff))+'</span>';
-rows+='<tr><td>'+esc(n)+'</td><td class="num">'+money(v.debit)+'</td><td class="num">'+money(v.credit)+'</td><td>'+st+'</td></tr>';
+rows+='<tr><td>'+esc(n)+'</td><td class="num">'+money(v.debit)+'</td></tr>';
 });
-box.innerHTML='<div class="inv-mini-wrap"><table class="inv-mini"><thead><tr><th>Vendor</th><th class="num">Debit</th><th class="num">Credit</th><th>Status</th></tr></thead><tbody>'+rows+'<tr><td><b>Total</b></td><td class="num"><b>'+money(totD)+'</b></td><td class="num"><b>'+money(totC)+'</b></td><td></td></tr></tbody></table></div>';
+box.innerHTML='<div class="inv-mini-wrap"><table class="inv-mini"><thead><tr><th>Payee</th><th class="num">Paid</th></tr></thead><tbody>'+rows+'<tr><td><b>Total</b></td><td class="num"><b>'+money(totD)+'</b></td></tr></tbody></table></div>';
 }
 function insightLine(p,h){ return 'Sold '+qty(h.m)+' in the last month ('+HIST_LABEL.replace('Sales history ','')+').'; }
 function renderInsights(){
@@ -756,7 +756,7 @@ var closed=hotBody.classList.toggle('closed');
 hotToggle.classList.toggle('closed',closed);
 hotToggle.setAttribute('aria-expanded',closed?'false':'true');
 }); }
-fetch(SYNC_URL+'?action=stock').then(function(r){ return r.json(); }).then(function(d){
+fetch(SYNC_URL+'?action=stock').then(function(r){ if(!r.ok) throw new Error('stock feed '+r.status); return r.json(); }).then(function(d){
 if(d && d.ok && d.stock && d.stock.length>1){
 state.products=parseStock(d.stock);
 state.feedOk=true; state.generatedAt=d.generatedAt||null;
@@ -811,8 +811,10 @@ return dv.products().filter(function(p){ return dv.isLow(p,th); })
 function answer(key, d, extra){
 var dv=data(), s=dv?dv.snapshot():null, ps=products();
 if(key==='low' || key==='order'){
-if(!ps.length) return 'No stock data yet — the stock feed is not connected. Once Apps Script v11 is deployed and the opening count is set, I can list what is low.';
+if(!ps.length) return 'No stock data yet — the stock feed is not connected. Once the opening count is set, I can list what is low.';
 var low=lowList(), th=dv.lowDays();
+var countedN=ps.filter(function(p){ return p.counted; }).length;
+if(!countedN) return 'Nothing is counted yet, so I cannot say what is low. Once the opening count is set, low stock will show here and on the page.';
 if(!low.length) return 'Nothing is low right now — every counted product covers at least '+th+' days at its own sales pace.';
 var lines=low.slice(0,8).map(function(p){ return dn(p)+' — '+qty(p.remaining)+' left, about '+coverTxt(p.cover)+' of cover.'; });
 return (key==='order'?'Order these first (lowest cover first): ':'Low right now (cover below '+th+' days at each product\u2019s own pace): ')+lines.join(' ')+(low.length>8?' And '+(low.length-8)+' more — see the order list on the page.':'');
@@ -946,7 +948,7 @@ window.__genieInvTest={answer:answer,parseFree:parseFree};
 })();
 
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+
 <style id="genie-redesign-2026-12-17">
 /* GENIE redesign Dec 17, 2026 — presentation only, appended last so it wins.
    Inventory keeps its dark glass look, aligned with the site design system
@@ -970,6 +972,17 @@ body{font-size:17px}
 .btn{border-radius:12px}
 .ask-genie-fab{background:linear-gradient(135deg,#ffb63d,#f59e0b 55%,#0b7a68 135%);color:#231600;box-shadow:0 12px 28px -8px rgba(245,158,11,.8),0 4px 10px rgba(12,27,46,.3)}
 .ask-ai-panel{border-radius:20px}
+</style>
+
+<style id="genie-review-2026-12-17">
+#invDash .inv-grid{display:grid}
+#invLowCard{order:1}#invOrders{order:2}#invGlanceCard{order:3}#invHero{order:4}#invTop{order:5}#invReturning{order:6}
+#invMix{order:7}#invSlow{order:8}#invRev{order:9}#invBoard{order:10}#invDead{order:11}#invVendors{order:12}
+#invDash .inv-mini-wrap,#invDash .inv-hot-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#invDash .inv-line,#invDash .inv-num,#invDash .inv-status{font-size:15.5px;line-height:1.55}
+#invDash .inv-card h3{font-size:15px}
+#invDash .inv-glance-mini .g-label{font-size:13.5px}
+body{padding-bottom:110px}
 </style>
 </body>
 </html>
